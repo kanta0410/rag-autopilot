@@ -1,0 +1,36 @@
+# 他社・自社の資料と生成物は入れない
+data/
+*.pdf
+*.db
+*.db-journal
+*.sqlite*
+.venv/
+venv/
+.env
+.env.*
+01-private/
+.secrets/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# 自分の質問と評価の結果（中身が自社の情報になる）
+eval/questions.jsonl
+eval/REPORT.md
+eval/last_summary.json
+eval/cycles.jsonl
+eval/runs/
+# 自分のドメイン設定（社内用語が入る）。例の domain/example.yaml だけ管理する
+domain/domain.yaml
+eval/phase_dashboard.html
+eval/_tmp*.jsonl
+eval/questions_v2.jsonl
+# rag-autopilot が作る生成物・個人の設定・個人の質問
+.autopilot/
+work/
+autopilot.yaml
+domain/chunking.yaml
+domain/runtime.yaml
+eval/questions.dev.jsonl
+eval/questions.user.jsonl
+eval/quarantine.jsonl

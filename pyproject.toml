@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ragkit"
+version = "0.1.0"
+description = "1人用 RAG テンプレート: 通常 RAG → 足りないときだけエージェント"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "pdfplumber>=0.11",
+  "sqlite-vec>=0.1.6",
+  "sentence-transformers>=3.0",
+  "numpy",
+  "PyYAML>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "reportlab>=4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "eval"]
+testpaths = ["tests"]
+addopts = "-q"

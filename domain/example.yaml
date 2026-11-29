@@ -1,0 +1,65 @@
+# ドメイン設定の例（架空: ひまわりポンプ HP-200）。tests/fixtures/make_sample_pdf.py が作る PDF に合わせてある。
+# 自分の資料用には、このファイルを domain/domain.yaml にコピーして書き換える（domain.yaml は git に入れない）。
+# Claude Code に頼むときは CLAUDE.md の「ドメイン設定を作る手順」に従う。
+name: himawari-pump-example
+refusal_text: "資料からは判断できません。"
+
+# 完全一致0件のとき、ベクトルの最高コサインがこれ未満なら断る。dev の質問で決める（held-out を見ない）。
+cos_threshold: 0.0   # 例の小さな資料では 0。本番では dev で測って決める（READINESS.md 参照）
+
+# 1ページ目から文書番号と版を取る（グループ1=番号、グループ2=版）
+doc_no_pattern: '(DOC-[A-Z]+-\d{3})\s+(Rev\.[\d.]+)'
+
+# コードは正規表現だけで抜く（LLM は使わない）。kind は strict_kinds などで使う。
+code_patterns:
+  - {kind: error,  pattern: '(?<![A-Za-z0-9-])F-\d{3}(?!\d)'}
+  - {kind: model,  pattern: '(?<![A-Za-z0-9-])HP-\d{3}(?![A-Za-z0-9])'}
+  - {kind: part,   pattern: '(?<![A-Za-z0-9-])PRT-\d{2}[A-Z](?![A-Za-z0-9])'}
+  - {kind: notice, pattern: '(?<![A-Za-z0-9-])NT-\d{4}-\d{3}(?!\d)'}
+  - {kind: unit,   pattern: '(?<![A-Za-z0-9-])U-\d{3}(?!\d)'}
+  - {kind: doc,    pattern: '(?<![A-Za-z0-9-])DOC-[A-Z]+-\d{3}(?!\d)'}
+
+# 資料に1件も無いコードが質問にあったら断る種類（G1）
+strict_kinds: [error, model, part, notice, unit, doc]
+
+# 名前だけ出て本文が無いときに断る種類（G2）。台帳で答えられる質問（期限・予定など）は通す。
+name_only_kinds: [notice]
+body_question_regex: 'トルク|手順|方法|基準|内容|対処|対応|原因|条件|数値|何を|どうす'
+ledger_question_regex: '期限|いつ|予定|どの機体|対象'
+
+# 現場呼称 → 正式コード（質問に呼称があれば、コードで検索する）
+aliases:
+  - {alias: 赤ランプ, code: F-101}
+  - {alias: 黄ランプ, code: F-205}
+# 本文から別名を拾う正規表現（任意）。グループ番号で呼称とコードを指定
+alias_patterns: []
+
+# 文書の種類（上から先に合ったもの）。priority は小さいほど優先（完全一致の並びと矛盾の解決に使う）
+doc_types:
+  - {file: 'notices', heading: '(?i)お知らせ|NT-\d{4}', type: 通知, priority: 1}
+  - {file: 'notices', heading: '台帳|導入', type: 台帳, priority: null}
+  - {file: 'guide', type: ガイド, priority: 2}
+default_doc_type: {type: 文書, priority: 5}
+
+# 質問窓口の追加ルール（共通ルールに足される）
+system_prompt_extra: |
+  8. エラーコードは文字どおり区別する。F-101（吸込み圧低下・赤ランプ）と F-205（モーター過熱・黄ランプ）は別物。
+  9. 通知と保守ガイドの記載が食い違うときは、【適用判定】が「対象」の通知を優先する。
+
+# 「この質問には、この種類の文書が要る」（足りたか判定のルール）
+coverage_requirements:
+  - {when: 'NT-\d{4}-\d{3}.*(ガイド|手順)', need_doc_type: ガイド, missing: "ガイドの手順の根拠"}
+
+# 通知の適用判定（任意）。通知の本文の表から条件を読み、質問と台帳の事実に突き合わせる
+applicability:
+  notice_doc_type: 通知
+  ask_regex: 'NT-\d{4}-\d{3}|通知|お知らせ'
+  facts:
+    - {name: model, kind: set,           query_pattern: 'HP-\d{3}',        row_label: 機種,       value_pattern: 'HP-\d{3}'}
+    - {name: lot,   kind: range,         query_pattern: 'L\d{4}',          row_label: 製造ロット, value_pattern: 'L\d{4}'}
+    - {name: fw,    kind: version_range, query_pattern: 'FW\s*(\d+\.\d+\.\d+)', row_label: FW,   value_pattern: '\d+\.\d+\.\d+'}
+  ledger: {doc_type: 台帳, unit_pattern: 'U-\d{3}', id_column: 機体ID, columns: {model: 機種, lot: ロット, fw: FW}}
+
+max_chunk_chars: 800
+header_margin: 40
+body_font_ratio: 1.12

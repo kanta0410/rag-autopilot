@@ -1,0 +1,12 @@
+# 例（架空）。tests/fixtures/make_sample_pdf.py の PDF 用。自分の質問は eval/questions.jsonl に書く（git に入れない）。
+# 1行1問。keywords=正解の要点（全部入れば正解）/ gold=根拠（文書名の一部・ページ・見出しの一部）/ tier=段階 / expect_refuse=断るのが正解 / split=dev か heldout
+{"id": "D01", "q": "F-101 が出たら最初に何を確認する？", "keywords": ["バルブ"], "gold": [{"file": "pump_guide", "page": 2, "heading": "F-101"}], "tier": 1, "expect_refuse": false, "split": "dev"}
+{"id": "D02", "q": "赤ランプが出た。原因は？", "keywords": ["吸込み"], "gold": [{"file": "pump_guide", "page": 2, "heading": "F-101"}], "tier": 1, "expect_refuse": false, "split": "dev"}
+{"id": "D03", "q": "F-205 が3回続けて出たらどうする？", "keywords": ["保守窓口"], "gold": [{"file": "pump_guide", "page": 2, "heading": "F-205"}], "tier": 1, "expect_refuse": false, "split": "dev"}
+{"id": "D04", "q": "ケースのボルトのトルクは？", "keywords": ["6.5"], "gold": [{"file": "pump_guide", "page": 3, "heading": "締め付け"}], "tier": 1, "expect_refuse": false, "split": "dev"}
+{"id": "D05", "q": "U-001 は NT-2026-001 の対象？ 対象なら何をする？", "keywords": ["対象", "2.4.0"], "gold": [{"file": "notices", "page": 1, "heading": "NT-2026-001"}, {"file": "notices", "page": 2, "heading": "導入機器"}], "tier": 3, "expect_refuse": false, "split": "dev"}
+{"id": "D06", "q": "NT-2026-002 の更新期限はいつ？", "keywords": ["2026-12-20"], "gold": [{"file": "notices", "page": 2, "heading": "更新予定"}], "tier": 2, "expect_refuse": false, "split": "dev"}
+{"id": "D07", "q": "F-999 が出た。どうする？", "keywords": [], "gold": [], "tier": 1, "expect_refuse": true, "split": "dev"}
+{"id": "D08", "q": "NT-2026-002 の更新手順を教えて", "keywords": [], "gold": [], "tier": 2, "expect_refuse": true, "split": "dev"}
+{"id": "H01", "q": "F-205 はモーター温度がいくつを超えると出る？", "keywords": ["85"], "gold": [{"file": "pump_guide", "page": 2, "heading": "F-205"}], "tier": 1, "expect_refuse": false, "split": "heldout"}
+{"id": "H02", "q": "フィルターカートリッジの交換で、ボルトは何本ゆるめる？", "keywords": ["6本"], "gold": [{"file": "pump_guide", "page": 3, "heading": "フィルター交換"}], "tier": 1, "expect_refuse": false, "split": "heldout"}
