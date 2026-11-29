@@ -1,0 +1,6 @@
+# CPU only. The default path does not use a GPU package.
+numpy>=1.26
+PyYAML>=6
+onnxruntime>=1.20
+tokenizers>=0.20
+huggingface_hub>=0.26

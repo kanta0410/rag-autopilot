@@ -1,0 +1,6 @@
+.autorag2/
+.autorag2-models/
+bench/work/
+__pycache__/
+.pytest_cache/
+*.pyc
