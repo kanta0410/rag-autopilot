@@ -59,6 +59,17 @@ def cited_hits(hits: list, draft: dict | None) -> list:
     return out
 
 
+EVIDENCE_CAP = 1500  # 判定に渡す証拠は 1件あたり全文（1,500字まで）
+
+
+def _evidence_text(h: dict) -> str:
+    """判定 LLM に渡す証拠本文。本文の全部を使う（先頭 300字の body_head では見ない）。"""
+    body = h.get("body")
+    if body is None:
+        body = h.get("body_head") or ""
+    return str(body)[:EVIDENCE_CAP]
+
+
 def _coverage_fail(domain: Domain, question: str, hits: list):
     for req in domain.coverage_requirements:
         if re.search(req["when"], domain.norm(question)):
@@ -109,7 +120,7 @@ def check_sufficiency(domain: Domain, question: str, hits: list, draft=None, inf
         return ruled
     if llm is None:
         return {"sufficient": False, "missing": "要追加検索", "via": "default", "reasons": ["uncertain"]}
-    ev = [f"【証拠{i}】{h.get('chunk_id')} / {h.get('doc_name')} p.{h.get('page_start')}\n{h.get('body_head') or h.get('body', '')[:300]}"
+    ev = [f"【証拠{i}】{h.get('chunk_id')} / {h.get('doc_name')} p.{h.get('page_start')}\n{_evidence_text(h)}"
           for i, h in enumerate(hits, 1)]
     prompt = ("\n".join(ev) + f"\n\n【質問】{question}\n【副問いの数の目安】{count_question_elements(question)}\n"
               f"【仮回答】{json.dumps(draft or {}, ensure_ascii=False)}\n各要素ごとに引用があるか確認し、欠けた最初の要素を missing に短く書いてください。")

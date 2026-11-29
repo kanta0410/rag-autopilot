@@ -1,0 +1,75 @@
+# rag-autopilot の設定の例。`ap init` が autopilot.yaml としてコピーする（autopilot.yaml は git に入れない）。
+version: 1
+project_name: my-docs
+docs_dir: data/docs
+consent:
+  send_to_claude: false        # true にしないと始まらない。資料の文が Claude（Anthropic）に送られる
+profile: standard              # smoke | quick | standard | deep（最初の 1回は quick を勧める）
+
+models:                        # 役 → モデル。claude --model に渡す名前
+  profiler: sonnet
+  relation: sonnet
+  synthesizer: opus
+  domain_critic: sonnet
+  chunk_planner: opus
+  question_writer: sonnet
+  question_solver: haiku
+  answerer: haiku              # 店（ap ask）の答え
+  judge: sonnet
+  improver: sonnet
+  doctor: opus
+  auditor: opus
+
+questions:
+  dev: 60
+  heldout: 30
+  seed: 20261129
+  mix: {fact: 0.30, table: 0.15, alias: 0.10, composite: 0.15, cross_doc: 0.10, exception: 0.05, refuse: 0.15}
+  dedup_cos: 0.92
+
+eval:
+  repeats: 3
+  band_floor_questions: 2
+  targets: {integrity: 0.95, recall_at_10: 0.90, recall_at_5: 0.80, switch_recall: 0.60, judge_score: 0.80, faithful: 0.95, refuse: 0.90}
+  guards: {refuse_drop_questions: 2, faithful_drop: 0.03, calls_ratio: 1.5}
+
+chunking:
+  max_candidates: 7
+  rounds: 2
+  min_gain_questions: 2
+
+cycle:
+  max_cycles: 60
+  max_hours: 72
+  stop_dev_score: 0.95
+  stall_cycles: 2
+  max_stalls: 3
+  max_files: 3
+  max_changed_lines: 120
+  same_cause_retries: 2
+  improver_timeout_min: 30
+  quarantine_max_ratio: 0.15
+  prompt_extra_max_chars: 1200   # system_prompt_extra の合計の上限
+  prompt_extra_add_per_cycle: 300
+  memorize_overlap_chars: 12     # dev の質問・模範解答とこの字数以上一致する行を足したら違反
+  fixup_retries: 1               # pytest が落ちたときの直し直し
+
+llm:
+  concurrency: 3               # 同時に起こす claude -p の数
+  timeout_sec: 240
+  max_calls_per_hour: 300      # 自分で決める歩み。サブスクの枠の実数ではない
+  rate_limit_patterns: ["usage limit", "rate limit", "limit reached"]   # 枠切れとみなす文字（確かめて直す）
+  rate_limit_waits_min: [5, 15, 30, 60]   # このあとは 60分おきに待ち続ける
+  rate_limit_max_wait_hours: 6            # これを超えたら、状態を保存して止まる（落ちない。あとで ap resume）
+  drop_env_suffixes: ["_API_KEY"]
+  drop_env_names: ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"]
+
+runtime:
+  max_calls_per_question: 12
+  log_questions: false         # true で ap ask の質問と答えを .autopilot/logs/ に残す
+
+preflight:
+  min_free_gb: 4               # 準備が済んだあとの空き〔初期値・実測なし〕
+
+safety:
+  deny_globs: [".env", ".env.*", "*.pem", "*.key", "id_*", ".secrets/**", "01-private/**", "*credentials*.json", ".ssh/**"]

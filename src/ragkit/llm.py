@@ -20,24 +20,45 @@ CLAUDE = shutil.which("claude") or "claude"
 _CWD = tempfile.gettempdir()   # 親フォルダに CLAUDE.md が無い場所で起こす
 
 
-def clean_env() -> dict:
-    return {k: v for k, v in os.environ.items() if not k.upper().endswith("_API_KEY")}
+def claude_exe() -> str:
+    """claude の実行ファイル。RAGKIT_CLAUDE_EXE があればそれ（試験用の偽物への差し替え口）。"""
+    return os.environ.get("RAGKIT_CLAUDE_EXE") or CLAUDE
 
 
-def call_claude(system: str, prompt: str, model: str = "haiku", timeout: int = 240) -> dict:
-    env = clean_env()
+def clean_env(suffixes=("_API_KEY",), names=()) -> dict:
+    """子に渡す環境。名前が suffixes で終わるもの・names に一致するものを外す（設定から受ける）。"""
+    sfx = tuple(s.upper() for s in suffixes)
+    nm = {n.upper() for n in names}
+    return {k: v for k, v in os.environ.items() if not k.upper().endswith(sfx) and k.upper() not in nm}
+
+
+def classify_failure(text: str, patterns=("usage limit", "rate limit", "limit reached"), timed_out: bool = False) -> str:
+    """失敗の種類: rate_limited | timeout | other。"""
+    if timed_out:
+        return "timeout"
+    low = (text or "").lower()
+    if any(p.lower() in low for p in patterns):
+        return "rate_limited"
+    return "other"
+
+
+def call_claude(system: str, prompt: str, model: str = "haiku", timeout: int = 240,
+                drop_suffixes=("_API_KEY",), drop_names=()) -> dict:
+    env = clean_env(drop_suffixes, drop_names)
     env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
     assert not any(k.upper().endswith("_API_KEY") for k in env)
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
         f.write(system)
         sysfile = f.name
-    cmd = [CLAUDE, "-p", "--model", model, "--tools", "", "--no-session-persistence", "--disable-slash-commands",
+    cmd = [claude_exe(), "-p", "--model", model, "--tools", "", "--no-session-persistence", "--disable-slash-commands",
            "--strict-mcp-config", "--setting-sources", "project", "--system-prompt-file", sysfile,
            "--output-format", "json"]
     last = ""
+    timed_out = False
     try:
         for attempt in (1, 2):
             t = time.time()
+            timed_out = False
             try:
                 p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", env=env,
                                    cwd=_CWD, timeout=timeout)
@@ -51,7 +72,9 @@ def call_claude(system: str, prompt: str, model: str = "haiku", timeout: int = 2
                     last = f"exit {p.returncode}: {(p.stderr or p.stdout)[:300]}"
             except Exception as e:  # noqa: BLE001
                 last = f"{type(e).__name__}: {str(e)[:300]}"
-        return {"ok": False, "text": "", "sec": None, "attempts": 2, "error": last}
+                timed_out = isinstance(e, subprocess.TimeoutExpired)
+        return {"ok": False, "text": "", "sec": None, "attempts": 2, "error": last,
+                "kind": classify_failure(last, timed_out=timed_out)}
     finally:
         try:
             os.unlink(sysfile)
