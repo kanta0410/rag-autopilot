@@ -96,7 +96,8 @@ def _run_from(args, paths: Paths, llm_factory, resume: bool) -> int:
         from autopilot import preflight
         _, plan = preflight.check(config, paths, llm=None)
         _print_plan(plan)
-        if not resume and not getattr(args, "yes", False):
+        from_stage = getattr(args, "from_stage", None)
+        if not resume and not from_stage and not getattr(args, "yes", False):
             ans = input("この見積もりで始めますか? [y/N] ").strip().lower()
             if ans not in ("y", "yes", "はい"):
                 print("取りやめました")
@@ -104,6 +105,18 @@ def _run_from(args, paths: Paths, llm_factory, resume: bool) -> int:
         st.clear_stop(paths)
         hashes = st.stage_hashes(paths, config)
         start = st.first_pending(paths, hashes) if resume else None
+        if from_stage:
+            from autopilot import stages as _stages
+            names = [n for n, _ in _stages.STAGES]
+            if from_stage not in names:
+                print(f"--from の段名が違います: {from_stage}（{'・'.join(names)}）", file=sys.stderr)
+                return EXIT_NO
+            for n in names[:names.index(from_stage)]:
+                if not st.is_done(paths, n, hashes[n]):
+                    print(f"{from_stage} から始められません: 前の段 {n} が done ではありません。"
+                          f"先に `run` か `resume` で {n} まで終わらせてください", file=sys.stderr)
+                    return EXIT_BLOCKED
+            start = from_stage
         if resume and start is None:
             print("全部の段が済んでいます")
             return EXIT_OK
@@ -200,6 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("plan", help="見積もりだけ出す（LLM は呼ばない）")
     r = sub.add_parser("run", help="最初から回す")
     r.add_argument("--yes", "-y", action="store_true", help="見積もりの確認を省く")
+    r.add_argument("--from", dest="from_stage", metavar="STAGE", help="この段（例 S7）から回す。前の段が done であること")
     sub.add_parser("resume", help="done が無い最初の段から続ける")
     sub.add_parser("status", help="段・周・最良の点・呼び出しの数")
     sub.add_parser("stop", help="今の 1手が終わったら止まる")

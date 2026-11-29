@@ -100,7 +100,9 @@ def test_role_maps_to_model(fake, tmp_path):
         p.call(role, "s", "q")
     models = [r["argv"][r["argv"].index("--model") + 1] for r in fake.runs()]
     assert models == ["haiku", "sonnet", "opus"]
-    assert p.model_for("improver") == "sonnet" and p.model_for("unknown_role") == "haiku"
+    assert p.model_for("improver") == "sonnet"
+    with pytest.raises(LP.UnknownRole):
+        p.model_for("unknown_role")
 
 
 def test_call_json_retries_once_then_returns_none(fake, tmp_path):
@@ -270,3 +272,28 @@ def test_existing_ragkit_llm_contract_unchanged(monkeypatch):
         L.get_llm("nope")
     monkeypatch.setenv("RAGKIT_CLAUDE_EXE", "/fake/claude")
     assert L.claude_exe() == "/fake/claude"
+
+
+# ---- 役の名前・models の置き場（統合の直し） ----
+def test_default_roles_match_example_config():
+    import yaml
+    ex = yaml.safe_load((Path(__file__).resolve().parents[1] / "autopilot.example.yaml").read_text(encoding="utf-8"))
+    assert set(LP.DEFAULT_ROLE_MODELS) == set(ex["models"])
+    assert LP.DEFAULT_ROLE_MODELS == ex["models"]
+
+
+def test_old_role_names_are_aliases_and_unknown_raises():
+    p = LLMPool({})
+    assert p.model_for("answer") == p.model_for("answerer") == "haiku"
+    assert p.model_for("synth") == "opus" and p.model_for("diagnose") == "opus"
+    assert p.model_for("question_solver") == "haiku"
+    with pytest.raises(LP.UnknownRole):
+        p.model_for("no_such_role")
+
+
+def test_top_level_models_win_over_llm_models():
+    p = LLMPool({"models": {"judge": "opus", "answer": "sonnet"}, "llm": {"models": {"judge": "haiku", "improver": "haiku"}}})
+    assert p.model_for("judge") == "opus"        # 上位の models が優先
+    assert p.model_for("answerer") == "sonnet"   # 古い名前のキーも直して読む
+    assert p.model_for("improver") == "haiku"    # llm の中だけにあるものも生きる
+    assert LLMPool({"models": {"judge": "opus"}}).model_for("judge") == "opus"   # llm が無くても読む

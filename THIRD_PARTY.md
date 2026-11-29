@@ -1,6 +1,6 @@
 # 依存のライセンス（THIRD_PARTY）
 
-このリポジトリ本体は MIT（`LICENSE`）。実行時に入る依存は下表。**AGPL・GPL のものは入れていない**（PDF の読み取りに PyMuPDF（AGPL-3.0）を使わず、pdfplumber（MIT）にしている理由）。
+このリポジトリ本体は独自ライセンス（`LICENSE`・再配布不可）。実行時に入る依存は下表。**AGPL・GPL のものは入れていない**（PDF の読み取りに PyMuPDF（AGPL-3.0）を使わず、pdfplumber（MIT）にしている理由）。
 確認の方法: 依存を入れた `.venv` で `pip show <名前>` の License 欄（2026-11-28 に `importlib.metadata` で確認した値）。依存を足したら、この表も更新する。
 
 ## 直接の依存（requirements.txt）

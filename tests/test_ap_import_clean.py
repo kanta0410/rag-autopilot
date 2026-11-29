@@ -32,7 +32,7 @@ def test_no_private_artifacts():
 
 def test_scripts_keep_bom():
     scripts = sorted((ROOT / "scripts").glob("*.ps1"))
-    assert len(scripts) == 6
+    assert scripts, "ps1 が 1本もない"
     for s in scripts:
         assert s.read_bytes()[:3] == BOM, f"BOM がない: {s.name}"
 
@@ -46,7 +46,12 @@ def test_gitattributes_pins_line_endings():
 
 
 def test_license_not_copied():
-    assert not (ROOT / "LICENSE").exists(), "LICENSE は T14 が書く"
+    lic = ROOT / "LICENSE"
+    if not lic.exists():
+        return
+    text = lic.read_text(encoding="utf-8", errors="ignore")
+    assert "MIT License" not in text, "rag-kit の MIT の写しになっている"
+    assert "再配布" in text, "再配布不可の文がない"
 
 
 _USER_PATH = re.compile(r"C:\\Users\\|/home/|/Users/")

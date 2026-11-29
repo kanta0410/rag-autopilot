@@ -30,12 +30,26 @@ DEFAULT_LLM_CFG = {
     "drop_env_names": ["ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX"],
 }
 
-# 役 → モデル（docs/AGENTS_PLAN.md の 2章）。設定の models で上書きできる
+# 役 → モデル（docs/AGENTS_PLAN.md の 2章・autopilot.example.yaml の models と同じ名前）
 DEFAULT_ROLE_MODELS = {
-    "profiler": "sonnet", "synth": "opus", "domain_critic": "sonnet", "chunk_policy": "opus",
-    "qgen": "sonnet", "qverify": "haiku", "answer": "haiku", "judge": "sonnet",
-    "improver": "sonnet", "diagnose": "opus", "audit": "opus", "check": "haiku",
+    "profiler": "sonnet", "relation": "sonnet", "synthesizer": "opus", "domain_critic": "sonnet",
+    "chunk_planner": "opus", "question_writer": "sonnet", "question_solver": "haiku", "answerer": "haiku",
+    "judge": "sonnet", "improver": "sonnet", "doctor": "opus", "auditor": "opus",
 }
+
+# 古い名前 → 今の名前（別名として受ける）
+ROLE_ALIASES = {
+    "synth": "synthesizer", "chunk_policy": "chunk_planner", "qgen": "question_writer",
+    "qverify": "question_solver", "answer": "answerer", "diagnose": "doctor", "audit": "auditor",
+}
+
+
+class UnknownRole(ValueError):
+    """知らない役の名前。弱いモデルが黙って使われないよう、必ず例外にする。"""
+
+
+def canonical_role(role: str) -> str:
+    return ROLE_ALIASES.get(role, role)
 
 
 class RateLimitGiveUp(RuntimeError):
@@ -124,7 +138,12 @@ class LLMPool:
         c = dict(DEFAULT_LLM_CFG)
         c.update(cfg["llm"] if isinstance(cfg.get("llm"), dict) else cfg)
         self.cfg = c
-        self.models = {**DEFAULT_ROLE_MODELS, **(c.get("models") or {})}
+        # 優先: 上位の models（設定全体）> llm の中の models > 既定。古い名前は今の名前に直して入れる
+        merged = dict(DEFAULT_ROLE_MODELS)
+        for src in (c.get("models"), cfg.get("models") if isinstance(cfg.get("llm"), dict) else None):
+            for k, v in (src or {}).items():
+                merged[canonical_role(k)] = v
+        self.models = merged
         self.ledger_path = Path(ledger_path) if ledger_path else None
         self._exe = exe
         self._sleep, self._clock = sleep, clock
@@ -134,7 +153,10 @@ class LLMPool:
 
     # --- 部品
     def model_for(self, role: str) -> str:
-        return self.models.get(role, "haiku")
+        r = canonical_role(role)
+        if r not in self.models:
+            raise UnknownRole(f"知らない役: {role!r}（使える役: {', '.join(sorted(self.models))}）")
+        return self.models[r]
 
     def _exe_cmd(self) -> list[str]:
         e = self._exe if self._exe is not None else claude_exe()

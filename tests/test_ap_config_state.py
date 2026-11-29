@@ -392,3 +392,35 @@ def test_vault_leak_needles_include_canary_ids_and_paths(tmp_path, vault_home):
     assert vault.find_leaks("吸込み側のバルブが開いているかを確認 とコメントに書いた")        # 12字以上の一致
     assert vault.find_leaks(f"# {canaries[0]}") == [canaries[0]]
     assert vault.find_leaks("天気の話だけ") == []
+
+
+# ---- run --from ----
+def _mark(root, upto, config=None):
+    ctx = make_ctx(root)
+    h = st.stage_hashes(ctx.paths, ctx.config)
+    for n, _ in stages.STAGES:
+        if n == upto:
+            break
+        st.mark_done(ctx.paths, n, h[n])
+    return ctx
+
+
+def test_run_from_blocks_when_earlier_stage_not_done(tmp_path, fake_stages, capsys):
+    root = make_repo(tmp_path)
+    _mark(root, "S1")           # S0 だけ done
+    rc = cli.main(["--root", str(root), "run", "--from", "S2", "--yes"], llm_factory=lambda c, p: CountingLLM())
+    assert rc == 2 and fake_stages == []
+    assert "S1" in capsys.readouterr().err
+
+
+def test_run_from_starts_at_given_stage(tmp_path, fake_stages):
+    root = make_repo(tmp_path)
+    _mark(root, "S2")           # S0・S1 が done
+    rc = cli.main(["--root", str(root), "run", "--from", "S2"], llm_factory=lambda c, p: CountingLLM())
+    assert rc == 0 and fake_stages == ["S2"]
+
+
+def test_run_from_unknown_stage_is_usage_error(tmp_path, fake_stages, capsys):
+    root = make_repo(tmp_path)
+    assert cli.main(["--root", str(root), "run", "--from", "S99"], llm_factory=lambda c, p: CountingLLM()) == 1
+    assert "S99" in capsys.readouterr().err
