@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autorag2"
+version = "0.1.0"
+description = "CPU-first local RAG for one Windows PC"
+requires-python = ">=3.11"
+license = { text = "See the repository LICENSE (no redistribution)" }
+dependencies = [
+  "numpy>=1.26",
+  "PyYAML>=6",
+  "onnxruntime>=1.20",
+  "tokenizers>=0.20",
+  "huggingface_hub>=0.26",
+]
+
+[project.scripts]
+autorag2 = "autorag2.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["autorag2*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

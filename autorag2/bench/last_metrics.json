@@ -1,0 +1,1012 @@
+{
+  "warnings": [],
+  "n_docs": 11,
+  "n_questions": 10,
+  "variants": {
+    "ar2_hybrid_lexical_rewrite": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.44237609871944944,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 1.0,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0036770279998563637,
+      "latency_p95_sec": 0.005032199000197579,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0041,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5106382978723404,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0037,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D03",
+          "sec": 0.0037,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0033,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0048,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0036,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0032,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0036,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0039,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.005,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.04,
+      "index_sec": 0.261,
+      "rss_mb": 853.5,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "intfloat/multilingual-e5-small"
+    },
+    "ar2_bm25_only": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.4385463114854069,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 1.0,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0005145339998762211,
+      "latency_p95_sec": 0.0015666270001020166,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0005,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4799999999999999,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D03",
+          "sec": 0.0006,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0016,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0005,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0002,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0007,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0006,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0011,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.007,
+      "index_sec": 0.001,
+      "rss_mb": 853.5,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "none"
+    },
+    "ar2_dense_only": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.44237609871944944,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 1.0,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0037721569999575877,
+      "latency_p95_sec": 0.004823904999966544,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0039,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5106382978723404,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0038,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D03",
+          "sec": 0.0038,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0034,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0045,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0035,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0031,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0035,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0038,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0048,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.039,
+      "index_sec": 0.293,
+      "rss_mb": 853.5,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "intfloat/multilingual-e5-small"
+    },
+    "ar2_hybrid_no_rerank": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.44237609871944944,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 0.9375,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.003753338000024087,
+      "latency_p95_sec": 0.004707091999989643,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5106382978723404,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0036,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D03",
+          "sec": 0.0038,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0033,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0046,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0036,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0029,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0038,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0038,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0047,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.039,
+      "index_sec": 0.287,
+      "rss_mb": 828.1,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "intfloat/multilingual-e5-small"
+    },
+    "ar2_hybrid_no_rewrite": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.443485976632879,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 0.9375,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0036182410001401877,
+      "latency_p95_sec": 0.004816258000118978,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0041,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5106382978723404,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0032,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.23529411764705882,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D03",
+          "sec": 0.0037,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0034,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0045,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0035,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0031,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0036,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0039,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0048,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.038,
+      "index_sec": 0.294,
+      "rss_mb": 828.1,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "intfloat/multilingual-e5-small"
+    },
+    "ar2_fixed_hybrid": {
+      "n": 10,
+      "keyword_em": 0.75,
+      "char_f1": 0.34612276514379337,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 0.875,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0042596750001848704,
+      "latency_p95_sec": 0.005261173999997482,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0043,
+          "reason": "",
+          "keyword_ok": false,
+          "f1": 0.29411764705882354,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D02",
+          "sec": 0.004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D03",
+          "sec": 0.0045,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0037,
+          "reason": "",
+          "keyword_ok": false,
+          "f1": 0.04081632653061224,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0047,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4166666666666667,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0043,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0036,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0041,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0045,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0053,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.044,
+      "index_sec": 0.16,
+      "rss_mb": 858.1,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 13,
+      "embedder": "intfloat/multilingual-e5-small"
+    },
+    "ar2_hash_hybrid": {
+      "n": 10,
+      "keyword_em": 1.0,
+      "char_f1": 0.4385463114854069,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 1.0,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0005563639999763836,
+      "latency_p95_sec": 0.001122162000001481,
+      "k": 5,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0006,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4799999999999999,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D02",
+          "sec": 0.0004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D03",
+          "sec": 0.0006,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.8095238095238095,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0004,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.4615384615384615,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0008,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.5494505494505494,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0005,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0003,
+          "reason": "unknown_code:F-999",
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0008,
+          "reason": "no_procedure",
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0006,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0011,
+          "reason": "",
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "wall_sec": 0.006,
+      "index_sec": 0.003,
+      "rss_mb": 858.1,
+      "peak_rss_mb": 1179.2,
+      "n_chunks": 28,
+      "embedder": "hash-trigram"
+    },
+    "haystack_bm25_raw": {
+      "n": 10,
+      "keyword_em": 0.75,
+      "char_f1": 0.3083651247742127,
+      "recall_all_at_k": 1.0,
+      "recall_any_at_k": 1.0,
+      "mrr": 0.875,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.00014438199991673173,
+      "latency_p95_sec": 0.00019542799986993487,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0002,
+          "refused": false,
+          "keyword_ok": false,
+          "f1": 0.29411764705882354,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D02",
+          "sec": 0.0001,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.22641509433962262,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D03",
+          "sec": 0.0002,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.5074626865671642,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D04",
+          "sec": 0.0001,
+          "refused": false,
+          "keyword_ok": false,
+          "f1": 0.04081632653061224,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0001,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.4166666666666667,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0001,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0001,
+          "refused": true,
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0001,
+          "refused": true,
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0002,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.21428571428571425,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "H02",
+          "sec": 0.0002,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.375,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        }
+      ],
+      "index_sec": 0.228,
+      "notes": "Haystack InMemoryBM25, one document per file, default tokenizer, top_k=5",
+      "rss_mb": 878.4
+    },
+    "llamaindex_bm25_raw": {
+      "n": 10,
+      "keyword_em": 0.5,
+      "char_f1": 0.24878475960927882,
+      "recall_all_at_k": 0.625,
+      "recall_any_at_k": 0.625,
+      "mrr": 0.4375,
+      "refuse_accuracy": 1.0,
+      "latency_p50_sec": 0.0003296069999123574,
+      "latency_p95_sec": 0.0006215920000158803,
+      "rows": [
+        {
+          "id": "D01",
+          "sec": 0.0006,
+          "refused": false,
+          "keyword_ok": false,
+          "f1": 0.29411764705882354,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D02",
+          "sec": 0.0004,
+          "refused": false,
+          "keyword_ok": false,
+          "f1": 0.0,
+          "recall_all": 0.0,
+          "recall_any": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "D03",
+          "sec": 0.0003,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.5074626865671642,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "D04",
+          "sec": 0.0003,
+          "refused": false,
+          "keyword_ok": false,
+          "f1": 0.26666666666666666,
+          "recall_all": 0.0,
+          "recall_any": 0.0,
+          "mrr": 0.0
+        },
+        {
+          "id": "D05",
+          "sec": 0.0003,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.4166666666666667,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D06",
+          "sec": 0.0003,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.39215686274509803,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 1.0
+        },
+        {
+          "id": "D07",
+          "sec": 0.0003,
+          "refused": true,
+          "refuse_ok": true
+        },
+        {
+          "id": "D08",
+          "sec": 0.0003,
+          "refused": true,
+          "refuse_ok": true
+        },
+        {
+          "id": "H01",
+          "sec": 0.0003,
+          "refused": false,
+          "keyword_ok": true,
+          "f1": 0.11320754716981131,
+          "recall_all": 1.0,
+          "recall_any": 1.0,
+          "mrr": 0.5
+        },
+        {
+          "id": "H02",
+          "sec": 0.0004,
+          "refused": true,
+          "keyword_ok": false,
+          "f1": 0.0,
+          "recall_all": 0.0,
+          "recall_any": 0.0,
+          "mrr": 0.0
+        }
+      ],
+      "index_sec": 0.671,
+      "notes": "LlamaIndex BM25Retriever, one node per file, default tokenizer, top_k=5",
+      "rss_mb": 912.6
+    }
+  },
+  "model_load_sec": 1.671,
+  "model_rss_mb": 820.9,
+  "model_peak_rss_mb": 1179.2,
+  "peak_after_autorag2_mb": 1179.2,
+  "process_peak_rss_mb": 1179.2
+}

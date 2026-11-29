@@ -1,0 +1,39 @@
+# AutoRAG2 既定。CPU のみ。GPU も Docker も要らない。
+# 想定: 論理 22 スレッド・メモリ 15GB・空きディスク約 11GB の Windows。
+# スレッドは 22 にしない。ONNX の並列を上げるとメモリが増えるため、既定は 4。
+device: cpu
+cpu_threads: 4
+low_memory: true
+max_file_mb: 8
+
+chunk:
+  mode: heading
+  max_chars: 480
+  overlap_chars: 60
+
+index:
+  batch_size: 4
+  max_length: 256
+
+embedder:
+  backend: onnx
+  # 公式の MIT モデル（ONNX）。変換リポジトリの量子化版はライセンス欄が空だったので既定にしない。
+  model: intfloat/multilingual-e5-small
+  file: onnx/model.onnx
+  tokenizer: onnx/tokenizer.json
+  query_prefix: "query: "
+  passage_prefix: "passage: "
+
+retrieve:
+  k: 5
+  pool: 20
+  rrf_k: 60
+  bm25: true
+  dense: true
+  rerank: lexical
+  query_rewrite: true
+
+reader: extractive
+generative: false
+refusal: "資料からは判断できません。"
+aliases: {}
