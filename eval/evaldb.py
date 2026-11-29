@@ -6,6 +6,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+from ragkit.safe_text import sql_ident, sql_type
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -78,8 +80,9 @@ EXTRA_COLUMNS = {
 def migrate(db) -> None:
     have = {r[1] for r in db.execute("PRAGMA table_info(results)")}
     for col, typ in EXTRA_COLUMNS.items():
-        if col not in have:
-            db.execute(f"ALTER TABLE results ADD COLUMN {col} {typ}")
+        col_s, typ_s = sql_ident(col), sql_type(typ)
+        if col_s not in have:
+            db.execute(f"ALTER TABLE results ADD COLUMN {col_s} {typ_s}")
     db.commit()
 
 
@@ -88,7 +91,7 @@ def _b(x):
 
 
 def save_extra(db, result_id: int, **cols) -> None:
-    cols = {k: v for k, v in cols.items() if k in EXTRA_COLUMNS}
+    cols = {sql_ident(k): v for k, v in cols.items() if k in EXTRA_COLUMNS}
     if cols:
         db.execute(f"UPDATE results SET {', '.join(k + '=?' for k in cols)} WHERE id=?", (*cols.values(), result_id))
         db.commit()

@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 import time
 
+from .safe_text import safe_argv0, safe_model
+
 CLAUDE = shutil.which("claude") or "claude"
 _CWD = tempfile.gettempdir()   # 親フォルダに CLAUDE.md が無い場所で起こす
 
@@ -44,13 +46,14 @@ def classify_failure(text: str, patterns=("usage limit", "rate limit", "limit re
 
 def call_claude(system: str, prompt: str, model: str = "haiku", timeout: int = 240,
                 drop_suffixes=("_API_KEY",), drop_names=()) -> dict:
+    model = safe_model(model)
     env = clean_env(drop_suffixes, drop_names)
     env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
     assert not any(k.upper().endswith("_API_KEY") for k in env)
     with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as f:
         f.write(system)
         sysfile = f.name
-    cmd = [claude_exe(), "-p", "--model", model, "--tools", "", "--no-session-persistence", "--disable-slash-commands",
+    cmd = [safe_argv0(claude_exe()), "-p", "--model", model, "--tools", "", "--no-session-persistence", "--disable-slash-commands",
            "--strict-mcp-config", "--setting-sources", "project", "--system-prompt-file", sysfile,
            "--output-format", "json"]
     last = ""

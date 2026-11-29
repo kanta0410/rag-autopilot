@@ -112,8 +112,8 @@ def load_policy(path=None) -> dict:
     key = (str(p), p.stat().st_mtime_ns, p.stat().st_size)
     if key in _cache:
         return _cache[key]
-    import yaml
-    d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+    from .safe_text import load_yaml
+    d = load_yaml(p.read_text(encoding="utf-8")) or {}
     errs = validate_policy(d)
     if errs:
         raise ValueError(f"{p}: " + " / ".join(errs))

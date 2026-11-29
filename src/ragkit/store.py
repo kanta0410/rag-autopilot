@@ -93,6 +93,9 @@ def build_db(out: str, documents: list, chunks: list, aliases: list, embedder=No
         dim = int(embs.shape[1])
     else:
         embs, dim = [], embedder.dim
+    dim = int(dim)
+    if not 1 <= dim <= 4096:
+        raise ValueError("埋め込みの次元が不正です")
     db.execute(f"CREATE VIRTUAL TABLE vec_chunks USING vec0(embedding float[{dim}] distance_metric=cosine)")
     for i, e in enumerate(embs, start=1):
         db.execute("INSERT INTO vec_chunks(rowid, embedding) VALUES(?,?)", (i, sqlite_vec.serialize_float32([float(x) for x in e])))
@@ -119,7 +122,7 @@ def ingest(pdf_dir: str, domain: Domain, out: str | None = None, embedder=None, 
     documents, chunks, taken, skipped = [], [], set(), []
     for p in paths:
         try:
-            doc = extract_any(p, domain)
+            doc = extract_any(p, domain, root=pdf_dir)
         except Exception as e:  # noqa: BLE001  1件の失敗は記録して次へ
             skipped.append({"file": p.name, "reason": f"{type(e).__name__}: {e}"})
             continue

@@ -5,6 +5,8 @@ import fnmatch
 import time
 from pathlib import Path, PurePosixPath
 
+from ragkit.safe_text import iter_files, within_root
+
 RETRY_DELAYS = (0.2, 0.4, 0.8, 1.6, 3.2)
 
 
@@ -85,11 +87,18 @@ def scan_docs(docs_dir, deny_globs: list[str]) -> tuple[list[Path], list[Path]]:
     drop: list[Path] = []
     if not root.is_dir():
         return keep, drop
-    for p in sorted(root.rglob("*")):
-        if not p.is_file():
+    real = root.resolve()
+    for p in sorted(iter_files(root), key=lambda x: x.as_posix()):
+        try:
+            rel = p.relative_to(root).as_posix()
+            is_file = p.is_file()
+        except (OSError, ValueError):
             continue
-        rel = p.relative_to(root).as_posix()
+        if not is_file:
+            continue
         if is_denied(rel, deny_globs):
+            drop.append(p)
+        elif not within_root(real, p):
             drop.append(p)
         elif p.suffix.lower() in DOC_EXTS:
             keep.append(p)

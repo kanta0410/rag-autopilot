@@ -56,15 +56,23 @@ def search_exact(db, codes):
     return [r["id"] for r in sorted(rows, key=key)][:POOL]
 
 
+# FTS5 の演算子・引用符は、質問の断片に残さない（MATCH は常に引用符つきのリテラル）。
+_FTS_DROP = re.compile("[\\s、。？?！!「」『』（）()・,.:：;/\"'`*^{}\\[\\]\\\\<>|\x00]")
+
+
 def fts_query(domain: Domain, q: str) -> str:
     """trigram FTS5 用: 質問の3文字ずつの断片を OR でつなぐ（日本語は空白で単語に分かれないため）。"""
-    s = re.sub(r"[\s、。？?！!「」『』（）()・,.:：/]", " ", unicodedata.normalize("NFKC", domain.norm(q)))
+    s = _FTS_DROP.sub(" ", unicodedata.normalize("NFKC", domain.norm(q)))[:400]
     grams = []
     for piece in s.split():
         for i in range(len(piece) - 2):
             g = piece[i:i + 3]
             if g not in grams:
                 grams.append(g)
+            if len(grams) >= 48:
+                break
+        if len(grams) >= 48:
+            break
     return " OR ".join('"' + g.replace('"', '""') + '"' for g in grams)
 
 
@@ -72,8 +80,11 @@ def search_bm25(db, domain: Domain, q: str):
     fq = fts_query(domain, q)
     if not fq:
         return [], {}
-    rows = db.execute("SELECT rowid, bm25(chunks_fts) AS s FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY s LIMIT ?",
-                      (fq, POOL)).fetchall()
+    try:
+        rows = db.execute("SELECT rowid, bm25(chunks_fts) AS s FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY s LIMIT ?",
+                          (fq, POOL)).fetchall()
+    except sqlite3.OperationalError:
+        return [], {}
     return [r["rowid"] for r in rows], {r["rowid"]: r["s"] for r in rows}
 
 

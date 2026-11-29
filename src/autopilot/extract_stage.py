@@ -39,7 +39,7 @@ def run(ctx: Ctx) -> StageResult:
     for p in keep:
         rel = p.relative_to(docs_dir).as_posix()
         try:
-            doc = extract_any(p, domain)
+            doc = extract_any(p, domain, root=docs_dir)
         except Exception as e:  # noqa: BLE001  1件の失敗は記録して次へ
             unreadable.append({"file": rel, "reason": str(e) if e.__class__.__name__ == "UnreadableDoc"
                                else f"{type(e).__name__}: {e}"})

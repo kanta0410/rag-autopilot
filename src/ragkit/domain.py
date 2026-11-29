@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .safe_text import load_yaml, regex_problem
+
 ROOT = Path(__file__).resolve().parents[2]
 
 DEFAULT_NORMALIZE = [["‐", "-"], ["－", "-"], ["−", "-"], ["〜", "~"], ["～", "~"]]
@@ -46,6 +48,14 @@ class Domain:
     _doc_no: Any = field(default=None, repr=False)
 
     def __post_init__(self):
+        for where, pat in _regex_fields(self):
+            if not pat:
+                if pat == "" and where.startswith(("code_patterns", "alias_patterns")):
+                    raise ValueError(f"{where}: 正規表現を使えません（空）")
+                continue
+            problem = regex_problem(pat)
+            if problem:
+                raise ValueError(f"{where}: 正規表現を使えません（{problem}）")
         self._codes = [(c["kind"], re.compile(c["pattern"])) for c in self.code_patterns]
         self._doc_no = re.compile(self.doc_no_pattern) if self.doc_no_pattern else None
 
@@ -82,12 +92,39 @@ class Domain:
         return d["type"], d.get("priority")
 
 
+def _regex_fields(dom: Domain):
+    """(場所, パターン)。空は呼び出し側で飛ばす。"""
+    yield "doc_no_pattern", dom.doc_no_pattern
+    yield "body_question_regex", dom.body_question_regex
+    yield "ledger_question_regex", dom.ledger_question_regex
+    for i, c in enumerate(dom.code_patterns or []):
+        if isinstance(c, dict):
+            yield f"code_patterns[{i}]", c.get("pattern")
+    for i, a in enumerate(dom.alias_patterns or []):
+        if isinstance(a, dict):
+            yield f"alias_patterns[{i}]", a.get("pattern")
+    for i, d in enumerate(dom.doc_types or []):
+        if isinstance(d, dict):
+            yield f"doc_types[{i}].file", d.get("file")
+            yield f"doc_types[{i}].heading", d.get("heading")
+    for i, c in enumerate(dom.coverage_requirements or []):
+        if isinstance(c, dict):
+            yield f"coverage_requirements[{i}].when", c.get("when")
+    app = dom.applicability if isinstance(dom.applicability, dict) else {}
+    yield "applicability.ask_regex", app.get("ask_regex")
+    for i, f in enumerate(app.get("facts") or []):
+        if isinstance(f, dict):
+            yield f"applicability.facts[{i}].query_pattern", f.get("query_pattern")
+            yield f"applicability.facts[{i}].value_pattern", f.get("value_pattern")
+    led = app.get("ledger") if isinstance(app.get("ledger"), dict) else {}
+    yield "applicability.ledger.unit_pattern", led.get("unit_pattern")
+
+
 def _load_file(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     if path.suffix.lower() == ".json":
         return json.loads(text)
-    import yaml
-    return yaml.safe_load(text) or {}
+    return load_yaml(text) or {}
 
 
 def resolve_path(path: str | os.PathLike | None = None) -> Path:

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from ragkit.safe_text import load_yaml, safe_model
+
 MODES = ("normal", "agent", "adaptive")
 PROFILES = ("smoke", "quick", "standard", "deep")
 
@@ -129,7 +131,7 @@ def load_config(path) -> dict:
     if not p.exists():
         raise ConfigError(f"設定ファイルがありません: {p.name}（`ap init` で作れます）")
     try:
-        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        data = load_yaml(p.read_text(encoding="utf-8")) or {}
     except yaml.YAMLError as e:
         raise ConfigError(f"設定ファイルを読めません: {e}") from e
     return build_config(data)
@@ -144,7 +146,7 @@ def load_runtime(paths) -> dict:
     out = dict(RUNTIME_DEFAULTS)
     p = Path(paths.runtime_file)
     if p.exists():
-        data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        data = load_yaml(p.read_text(encoding="utf-8")) or {}
         if not isinstance(data, dict):
             raise ConfigError("runtime.yaml は辞書にしてください")
         for k in RUNTIME_DEFAULTS:
@@ -154,6 +156,10 @@ def load_runtime(paths) -> dict:
         raise ConfigError(f"mode は {', '.join(MODES)} のどれか: {out['mode']}")
     if not isinstance(out["answer_model"], str) or not out["answer_model"]:
         raise ConfigError("answer_model は文字列にしてください")
+    try:
+        out["answer_model"] = safe_model(out["answer_model"])
+    except ValueError as e:
+        raise ConfigError("answer_model の名前が不正です") from e
     return out
 
 
