@@ -1,6 +1,9 @@
 """PowerShell スクリプトの構文と、決まり（_API_KEY を外す・push しない・秘密を読ませない）の確認。"""
+import os
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,8 +14,8 @@ SHELLS = [x for x in (shutil.which("pwsh"), shutil.which("powershell")) if x]
 
 
 def test_expected_scripts_exist():
-    names = {p.name for p in SCRIPTS}
-    assert {"setup.ps1", "ingest.ps1", "ask.ps1", "eval.ps1", "improve_cycle.ps1"} <= names
+    names = {p.name for p in (ROOT / "scripts").iterdir() if p.is_file()}
+    assert {"ap.ps1", "ap.sh", "setup.ps1", "setup.sh", "ingest.ps1", "ask.ps1", "eval.ps1", "improve_cycle.ps1"} <= names
 
 
 @pytest.mark.skipif(not SHELLS, reason="PowerShell が無い")
@@ -24,15 +27,18 @@ def test_powershell_syntax(script, shell):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_improve_cycle_safety_rules():
+def test_improve_cycle_is_thin_entry_and_common_drops_api_key():
     text = (ROOT / "scripts" / "improve_cycle.ps1").read_text(encoding="utf-8")
     common = (ROOT / "scripts" / "_common.ps1").read_text(encoding="utf-8")
-    assert "_API_KEY" in common and "Remove(" in common          # 子プロセスから _API_KEY を外す
-    assert "git push" not in text and "git push" not in common   # push はしない
-    assert "reset --hard" in text and "git commit" in text      # 悪ければ戻す・良ければ残す
-    assert "cycles.jsonl" in text
-    for deny in ("eval/questions.jsonl", ".env", ".secrets", "01-private"):
-        assert deny in text                                      # 質問ファイル（held-out）と秘密は読ませない
+    assert "_API_KEY" in common and "Remove(" in common          # 子プロセスから _API_KEY を外す（既存の決まり）
+    assert "'run'" in text and "'--from'" in text and "'S7'" in text   # 中身は autopilot の段（S7）
+    assert "git " not in text                                    # 戻し・commit は autopilot 側（影の git）
+
+
+def test_no_push_in_scripts():
+    for p in (ROOT / "scripts").iterdir():
+        if p.is_file():
+            assert "git push" not in p.read_text(encoding="utf-8"), p.name
 
 
 def test_scripts_have_bom_for_windows_powershell():
@@ -50,3 +56,77 @@ def test_claude_arg_string_puts_prompt_first_and_quotes(shell):
     out = r.stdout.strip()
     assert out.startswith('-p "hello world" --allowedTools Read'), out   # プロンプトが可変長オプションより前
     assert out.endswith('"say \\"x\\""'), out                           # 引用符はバックスラッシュでエスケープ
+
+
+# ---- T12: macOS / Linux の入口（setup.sh・ap.sh）と Windows の ap.ps1 ----
+SH_SCRIPTS = sorted((ROOT / "scripts").glob("*.sh"))
+BASH = shutil.which("bash")
+
+
+def test_sh_scripts_have_lf_and_shebang():
+    for p in SH_SCRIPTS:
+        raw = p.read_bytes()
+        assert b"\r\n" not in raw, f"{p.name} に CRLF がある（LF にする）"
+        text = raw.decode("utf-8")
+        assert text.splitlines()[0] == "#!/usr/bin/env bash", p.name
+        assert "set -euo pipefail" in text, p.name
+
+
+def _fake_python3(dir_path: Path, version: str) -> None:
+    f = dir_path / "python3"
+    f.write_text("#!/bin/sh\necho " + version + "\n", encoding="utf-8", newline="\n")
+    f.chmod(0o755)
+
+
+@pytest.mark.skipif(not BASH or sys.platform == "win32", reason="bash（macOS/Linux）が無い。Windows の Git Bash は探し方が違う")
+def test_setup_sh_dry_run_picks_python_311_plus_and_cpu_torch_on_linux():
+    r = subprocess.run([BASH, str(ROOT / "scripts" / "setup.sh"), "--dry-run"], capture_output=True, text=True, cwd=ROOT)
+    assert r.returncode == 0, r.stdout + r.stderr
+    m = re.search(r"選んだ Python: \S+ \((\d+)\.(\d+)\)", r.stdout)
+    assert m and (int(m.group(1)), int(m.group(2))) >= (3, 11), r.stdout
+    if sys.platform.startswith("linux"):
+        assert "https://download.pytorch.org/whl/cpu" in r.stdout
+
+
+@pytest.mark.skipif(not BASH, reason="bash が無い")
+def test_setup_sh_rejects_old_python(tmp_path):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    _fake_python3(fake, "3.9")
+    env = {"PATH": f"{fake}{os.pathsep}/usr/bin{os.pathsep}/bin", "HOME": str(tmp_path)}
+    r = subprocess.run([BASH, str(ROOT / "scripts" / "setup.sh"), "--dry-run"], capture_output=True, text=True,
+                       env=env, cwd=ROOT)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "3.11" in r.stderr                                    # 入れ方を1行出して止まる
+
+
+@pytest.mark.skipif(not BASH, reason="bash が無い")
+def test_ap_wrappers_pass_args_through(tmp_path):
+    root = tmp_path / "repo"
+    (root / "scripts").mkdir(parents=True)
+    (root / "scripts" / "ap.sh").write_bytes((ROOT / "scripts" / "ap.sh").read_bytes())
+    venv_bin = root / ".venv" / "bin"
+    venv_bin.mkdir(parents=True)
+    fake = venv_bin / "python"
+    fake.write_text('#!/bin/sh\nprintf "%s\n" "$@"\n', encoding="utf-8", newline="\n")
+    fake.chmod(0o755)
+    question = "赤ランプ は？"
+    r = subprocess.run([BASH, str(root / "scripts" / "ap.sh"), "ask", question, "--full"],
+                       capture_output=True, text=True, cwd=tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines() == ["-m", "autopilot", "ask", question, "--full"], r.stdout
+
+
+@pytest.mark.skipif(not SHELLS or sys.platform != "win32", reason="Windows の PowerShell でだけ確かめる")
+def test_ap_ps1_passes_args_through_to_autopilot():
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-File", str(ROOT / "scripts" / "ap.ps1"), "--help"],
+                       capture_output=True, text=True, encoding="utf-8", cwd=str(ROOT))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "usage: ap" in r.stdout
+
+
+def test_ap_wrapper_static_contract():
+    ps = (ROOT / "scripts" / "ap.ps1").read_text(encoding="utf-8-sig")
+    sh = (ROOT / "scripts" / "ap.sh").read_text(encoding="utf-8")
+    assert "'-m' 'autopilot'" in ps and "@args" in ps           # .venv の python で autopilot を呼ぶだけ
+    assert '-m autopilot "$@"' in sh
