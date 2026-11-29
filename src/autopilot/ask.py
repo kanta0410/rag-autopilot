@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from autopilot.config import load_runtime
+from autopilot.state import read_json
 from ragkit.domain import load_domain
 from ragkit.rag import Engine
 from ragkit.store import connect
@@ -25,7 +26,18 @@ NOT_INGESTED = "まだ取り込んでいません。先に `ap quickstart` か `
 
 
 def _db_path(paths) -> Path:
+    """S6・S8 が作った DB（.autopilot/db_pointer.json の指す先）を優先し、無ければ data/rag.db。"""
+    ptr = read_json(Path(paths.ap) / "db_pointer.json", None)
+    if isinstance(ptr, dict) and ptr.get("db"):
+        p = Path(paths.ap) / "db_cache" / str(ptr["db"])
+        if p.exists():
+            return p
     return Path(paths.root) / "data" / "rag.db"
+
+
+def _domain_path(paths):
+    p = Path(paths.domain_dir) / "domain.yaml"
+    return p if p.exists() else None
 
 
 def _answer_llm(pool, model: str):
@@ -63,7 +75,7 @@ def _print_result(result: dict, full: bool) -> None:
 
 def answer_once(ctx, question: str, mode: str, model: str, full: bool = False) -> dict:
     db = _db_path(ctx.paths)
-    domain = load_domain(None)
+    domain = load_domain(_domain_path(ctx.paths))
     llm = _answer_llm(ctx.llm, model)
     t0 = time.time()
     with closing(connect(str(db))) as conn:

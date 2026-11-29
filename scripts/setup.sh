@@ -90,6 +90,6 @@ if [ "$DOWNLOAD_MODEL" = "1" ]; then
   "$VPY" -c "from ragkit.embed import get_embedder; e = get_embedder(); print('model ok dim=', e.dim)"
 fi
 
-mkdir -p data/pdf
+mkdir -p data/docs
 echo ""
-echo "できました。次: PDF を data/pdf に入れて  bash scripts/ap.sh quickstart"
+echo "できました。次: 資料を data/docs に入れて  bash scripts/ap.sh init  →  consent を決めて  →  bash scripts/ap.sh quickstart"

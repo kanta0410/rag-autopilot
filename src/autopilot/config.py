@@ -45,7 +45,7 @@ DEFAULTS: dict = {
         "memorize_overlap_chars": 12, "fixup_retries": 1,
     },
     "llm": {
-        "concurrency": 3, "timeout_sec": 240, "max_calls_per_hour": 300,
+        "concurrency": 3, "timeout_sec": 240, "max_calls_per_hour": 1200,
         "rate_limit_patterns": ["usage limit", "rate limit", "limit reached"],
         "rate_limit_waits_min": [5, 15, 30, 60], "rate_limit_max_wait_hours": 6,
         "drop_env_suffixes": ["_API_KEY"],

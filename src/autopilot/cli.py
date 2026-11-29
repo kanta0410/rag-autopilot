@@ -199,6 +199,12 @@ def cmd_quickstart(args, paths: Paths, llm_factory) -> int:
         mod = _lazy_module("autopilot.ask", "ask")
         if mod is None:
             return EXIT_BLOCKED
+        try:   # LLM の解析なし: 既定のチャンクで取り込む（DB は .autopilot/db_cache・ask がそこを読む）
+            from autopilot.baseline import ensure_db
+            ensure_db(ctx)
+        except Exception as e:  # noqa: BLE001
+            print(f"取り込みに失敗: {type(e).__name__}: {e}", file=sys.stderr)
+            return EXIT_BLOCKED
         rc = mod.main(ctx, ["--quick"] + list(getattr(args, "rest", []) or []))
         return EXIT_OK if rc is None else int(rc)
     finally:

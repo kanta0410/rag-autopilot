@@ -22,7 +22,7 @@ from ragkit.llm import claude_exe, classify_failure, clean_env
 DEFAULT_LLM_CFG = {
     "concurrency": 3,
     "timeout_sec": 240,
-    "max_calls_per_hour": 300,
+    "max_calls_per_hour": 1200,
     "rate_limit_patterns": ["usage limit", "rate limit", "limit reached"],
     "rate_limit_waits_min": [5, 15, 30, 60],
     "rate_limit_max_wait_hours": 6,

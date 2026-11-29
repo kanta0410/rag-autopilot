@@ -33,6 +33,7 @@ MAX_ROUNDS = 6
 OVERGEN = 1.3                            # 足りない数に掛けて作る（捨てる分の見込み）
 GEN_LIMIT = 1.5                          # 目標数のこの倍まで作っても届かなければ止まる
 MAX_DROP_RATIO = 0.5
+MIN_GEN_FOR_RATIO = 10
 MIN_KEY_CHARS = 2
 Q_COPY_CHARS = 15                        # 質問文が根拠の文を 15字以上そのまま含めば捨てる
 PAGE_CAP = 3000
@@ -525,7 +526,8 @@ def run(ctx: Ctx, *, search_fn=None, embedder=None) -> StageResult:
         return StageResult("halt", {"report": str(paths.ap / "qgen_report.json")},
                            f"質問が足りません（dev {len(dev_all)}/{min_dev}・held-out {len(held)}/{min_held}）。"
                            f"qgen_report.json を見てください")
-    if report["drop_ratio"] > MAX_DROP_RATIO:
+    # 今回作った数が少ないとき（前の実行の質問を使い回した再開など）は、率で止めない（目標の数は満たしている）
+    if report["drop_ratio"] > MAX_DROP_RATIO and gen_total >= MIN_GEN_FOR_RATIO:
         _write_report(paths, report)
         return StageResult("halt", {"report": str(paths.ap / "qgen_report.json")},
                            f"捨てた率が {report['drop_ratio']:.0%} です。qgen_report.json を見てください")

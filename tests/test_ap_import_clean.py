@@ -4,9 +4,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SELF = Path(__file__).resolve()
-SKIP_DIRS = {".git", ".venv", ".pytest_cache", "__pycache__"}
+SKIP_DIRS = {".git", ".venv", ".pytest_cache", "__pycache__", ".autopilot", "work", "data"}
 BOM = b"\xef\xbb\xbf"
 
 
@@ -21,13 +23,29 @@ def _files(*, under: tuple[str, ...] = ()):
                 yield p
 
 
+def _shipped():
+    """git に入るファイルの相対パス（追跡中 + 無視されていない未追跡）。git の外のコピーなら None。
+
+    使い込んだフォルダ（data/docs・.autopilot・domain/domain.yaml・*.db がある）でも、S7 の pytest が通るように、
+    「配る物」の検査は git が数えるものだけを見る。
+    """
+    import subprocess
+    if not (ROOT / ".git").exists():
+        return None
+    r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8")
+    return [x for x in r.stdout.splitlines() if x] if r.returncode == 0 else None
+
+
 def test_no_private_artifacts():
-    assert not (ROOT / "data").exists(), "data/ は写さない"
-    assert not (ROOT / "eval" / "questions.jsonl").exists()
-    assert not (ROOT / "eval" / "cycles.jsonl").exists()
-    assert not (ROOT / "domain" / "domain.yaml").exists()
-    assert [p for p in _files() if p.suffix == ".db"] == [], "*.db は写さない"
-    assert list((ROOT / "eval").glob("_qgen_*.py")) == []
+    shipped = _shipped()
+    if shipped is None:
+        pytest.skip("git の外のコピー（配る物かどうかは git が決める）")
+    assert [x for x in shipped if x.startswith("data/")] == [], "data/ は写さない"
+    for private in ("eval/questions.jsonl", "eval/cycles.jsonl", "domain/domain.yaml"):
+        assert private not in shipped, private
+    assert [x for x in shipped if x.endswith(".db")] == [], "*.db は写さない"
+    assert [x for x in shipped if re.fullmatch(r"eval/_qgen_.*\.py", x)] == []
 
 
 def test_scripts_keep_bom():

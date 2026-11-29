@@ -38,7 +38,7 @@ if ($LASTEXITCODE -ne 0) { throw 'pip install に失敗しました。' }
 if ($DownloadModel) {
     & $py -c "from ragkit.embed import get_embedder; e = get_embedder(); print('model ok dim=', e.dim)"
 }
-New-Item -ItemType Directory -Force -Path (Join-Path $script:Root 'data\pdf') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $script:Root 'data\docs') | Out-Null
 Write-Host ''
-Write-Host 'できました。次: PDF を data\pdf に入れて  powershell -File scripts\ingest.ps1 -PdfDir data\pdf'
-Write-Host '動作確認だけなら:  powershell -File scripts\ingest.ps1 -Sample'
+Write-Host 'できました。次: 資料を data\docs に入れて  powershell -File scripts\ap.ps1 init  →  autopilot.yaml の consent を決めて  →  powershell -File scripts\ap.ps1 quickstart'
+Write-Host '動作確認だけなら:  .venv\Scripts\python.exe -m pytest -q   （Claude も API も呼びません）'

@@ -57,7 +57,7 @@ cycle:
 llm:
   concurrency: 3               # 同時に起こす claude -p の数
   timeout_sec: 240
-  max_calls_per_hour: 300      # 自分で決める歩み。サブスクの枠の実数ではない
+  max_calls_per_hour: 1200     # 自分で決める歩み。サブスクの枠の実数ではない（300 だと quick の途中で 1時間待ちになった〔実測〕）
   rate_limit_patterns: ["usage limit", "rate limit", "limit reached"]   # 枠切れとみなす文字（確かめて直す）
   rate_limit_waits_min: [5, 15, 30, 60]   # このあとは 60分おきに待ち続ける
   rate_limit_max_wait_hours: 6            # これを超えたら、状態を保存して止まる（落ちない。あとで ap resume）
