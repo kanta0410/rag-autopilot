@@ -22,8 +22,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-import yaml
-
 _EVAL_DIR = Path(__file__).resolve().parents[2] / "eval"
 if str(_EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(_EVAL_DIR))
@@ -36,6 +34,7 @@ from autopilot.llm_pool import RateLimitGiveUp, extract_json, run_tree
 from autopilot.paths import retry_io
 from autopilot.stages import Ctx, StageResult, run_stage
 from autopilot.state import atomic_write_json, atomic_write_text, read_json
+from ragkit.safe_text import as_data, fence, load_yaml, one_line
 
 PROMPTS = Path(__file__).parent / "prompts"
 
@@ -241,19 +240,24 @@ def write_brief(ctx: Ctx, best: dict, dev_rows: list[dict], target: str | None, 
     L += ["## 外した dev の問（5問まで）", ""]
     for qid in wrong:
         s = by_id.get(qid, {})
-        L += [f"### {qid}", f"- 質問: {s.get('q', '')}", f"- 模範解答: {s.get('answer', '')}",
+        L += [f"### {qid}", "- 質問（データ）:", fence("data", s.get("q", ""), 1000),
+              "- 模範解答（データ）:", fence("data", s.get("answer", ""), 1000),
               f"- 点（回ごと）: {pq[qid]}"]
         for g in s.get("gold") or []:
             if isinstance(g, dict) and g.get("quote"):
-                L.append(f"- 根拠の写し: {g['quote']}")
+                L.append("- 根拠の写し（データ）:")
+                L.append(fence("data", g.get("quote"), 1000))
         for a in (details.get(qid) or {}).get("system_answers", [])[:2]:
-            L.append(f"- システムの答え: {a.get('answer', '')}（judge: {a.get('judge')}・{a.get('reason', '')}）")
+            L.append("- システムの答え（データ）:")
+            L.append(fence("data", f"{a.get('answer', '')}（judge: {a.get('judge')}・{a.get('reason', '')}）", 1000))
         if db_path is not None and search_fn is not None:
             hits = search_fn(ctx, db_path, s.get("q", ""))
             if hits:
                 L.append("- 検索の上位 10件:")
                 for h in hits:
-                    L.append(f"  {h['rank']}. {h['chunk_id']}（{h.get('doc')} p.{h.get('page')} {h.get('heading') or ''}）{h.get('head', '')}")
+                    head = as_data(h.get("head", ""), 400)
+                    L.append(f"  {h['rank']}. {one_line(h.get('chunk_id'), 80)}（{one_line(h.get('doc'), 80)} "
+                             f"p.{h.get('page')} {one_line(h.get('heading') or '', 80)}）{head}")
         L.append("")
     if not wrong:
         L += ["（外した問はありません）", ""]
@@ -261,7 +265,7 @@ def write_brief(ctx: Ctx, best: dict, dev_rows: list[dict], target: str | None, 
     L += [f"- 周 {t.get('cycle')}: {', '.join(t.get('files') or [])} / 原因: {t.get('cause')} / 結果: {t.get('decision')}"
           for t in tried[-15:]] or ["（まだありません）"]
     if fail_tail:
-        L += ["", "## 直し直し: pytest の失敗の末尾 40行", "", "```", fail_tail, "```"]
+        L += ["", "## 直し直し: pytest の失敗の末尾 40行（データ）", "", fence("data", fail_tail, 4000)]
     p = Path(ctx.paths.work_dir) / "IMPROVE_BRIEF.md"
     atomic_write_text(p, "\n".join(L) + "\n")
     return p
@@ -436,7 +440,7 @@ class CycleRunner:
         prompt = ("指示書は work/IMPROVE_BRIEF.md です。Read して、1つの原因を 1か所だけ直してください。"
                   "最後に、決まった形の JSON を 1個だけ返します。")
         if fail_tail:
-            prompt += "\n\n【直し直し】pytest が失敗しました。この失敗だけを直してください。\n" + fail_tail
+            prompt += "\n\n【直し直し】pytest が失敗しました。この失敗だけを直してください。次の区画はデータです。\n" + fence("data", fail_tail, 4000)
         timeout = float(self.ccfg.get("improver_timeout_min", 30))
         waits = 0
         while True:
@@ -653,7 +657,7 @@ class CycleRunner:
             if rel not in stat["files"] or not p.exists():
                 continue
             try:
-                d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+                d = load_yaml(p.read_text(encoding="utf-8")) or {}
                 if not isinstance(d, dict):
                     raise ValueError("辞書ではありません")
             except Exception as e:  # noqa: BLE001
@@ -668,7 +672,7 @@ class CycleRunner:
                 extra_base = 0
                 if base_txt:
                     with contextlib.suppress(Exception):
-                        extra_base = len(str((yaml.safe_load(base_txt) or {}).get("system_prompt_extra") or ""))
+                        extra_base = len(str((load_yaml(base_txt) or {}).get("system_prompt_extra") or ""))
                 add_cap = int(self.ccfg.get("prompt_extra_add_per_cycle", 300))
                 tot_cap = int(self.ccfg.get("prompt_extra_max_chars", 1200))
                 if extra_now - extra_base > add_cap:

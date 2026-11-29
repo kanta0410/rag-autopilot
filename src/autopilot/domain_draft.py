@@ -11,6 +11,7 @@ import unicodedata
 from pathlib import Path
 
 from autopilot.state import atomic_write_text
+from ragkit.safe_text import regex_problem
 
 MIN_DISTINCT = 3
 MAX_COVER_RATIO = 0.60
@@ -52,10 +53,10 @@ def _corpus(blocks_dir) -> tuple[list[dict], dict[str, str]]:
 
 def pattern_report(pattern: str, blocks: list[dict], max_examples: int = 20) -> dict:
     """{"ok","error","examples":[...異なる文字列],"distinct","cover"(当たったブロックの割合)}。"""
-    try:
-        rx = re.compile(pattern)
-    except (re.error, TypeError) as e:
-        return {"ok": False, "error": str(e), "examples": [], "distinct": 0, "cover": 0.0}
+    problem = regex_problem(pattern)
+    if problem:
+        return {"ok": False, "error": problem, "examples": [], "distinct": 0, "cover": 0.0}
+    rx = re.compile(pattern)
     seen: dict[str, int] = {}
     hit = 0
     for b in blocks:
@@ -102,6 +103,14 @@ def validate_domain(d: dict, blocks_dir, master_kinds=None) -> list[dict]:
         key = f"doc_types[{i}]"
         if not isinstance(dt, dict):
             fails.append({"key": key, "reason": "形が不正"})
+            continue
+        problems = []
+        for label, pat in (("file", dt.get("file")), ("heading", dt.get("heading"))):
+            problem = regex_problem(pat) if pat else None
+            if problem:
+                problems.append(f"{label}: {problem}")
+        if problems:
+            fails.append({"key": key, "reason": "正規表現が不正: " + " / ".join(problems)})
             continue
         try:
             frx = re.compile(dt["file"]) if dt.get("file") else None

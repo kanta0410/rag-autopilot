@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ragkit.llm import claude_exe, classify_failure, clean_env
+from ragkit.safe_text import safe_argv0, safe_model, safe_tool_names
 
 DEFAULT_LLM_CFG = {
     "concurrency": 3,
@@ -160,7 +161,11 @@ class LLMPool:
 
     def _exe_cmd(self) -> list[str]:
         e = self._exe if self._exe is not None else claude_exe()
-        return list(e) if isinstance(e, (list, tuple)) else [e]
+        cmd = list(e) if isinstance(e, (list, tuple)) else [e]
+        if not cmd:
+            raise ValueError("実行ファイルの指定が不正です")
+        cmd[0] = safe_argv0(str(cmd[0]))
+        return cmd
 
     def _child_env(self) -> dict:
         env = clean_env(self.cfg["drop_env_suffixes"], self.cfg["drop_env_names"])
@@ -177,6 +182,7 @@ class LLMPool:
         return env
 
     def _base_cmd(self, model: str, sysfile: str, tools_args: list[str]) -> list[str]:
+        model = safe_model(model)
         return [*self._exe_cmd(), "-p", "--model", model, *tools_args, "--no-session-persistence",
                 "--disable-slash-commands", "--strict-mcp-config", "--setting-sources", "project",
                 "--system-prompt-file", sysfile, "--output-format", "json"]
@@ -276,9 +282,11 @@ class LLMPool:
         return lambda system, prompt: self.call(role, system, prompt)
 
     def spawn_agent(self, role, prompt, system, allowed_tools, disallowed_tools, cwd, timeout_min) -> dict:
-        args = ["--tools", ",".join(allowed_tools), "--allowedTools", ",".join(allowed_tools)]
-        if disallowed_tools:
-            args += ["--disallowedTools", ",".join(disallowed_tools)]
+        allowed = safe_tool_names(allowed_tools)
+        disallowed = safe_tool_names(disallowed_tools)
+        args = ["--tools", ",".join(allowed), "--allowedTools", ",".join(allowed)]
+        if disallowed:
+            args += ["--disallowedTools", ",".join(disallowed)]
         return self._invoke(role, system, prompt, args, str(cwd), int(timeout_min * 60))
 
 

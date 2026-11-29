@@ -15,6 +15,7 @@ from autopilot import domain_draft as dd
 from autopilot.llm_pool import extract_json
 from autopilot.stages import Ctx, StageResult
 from autopilot.state import atomic_write_json, read_json
+from ragkit.safe_text import fence
 
 PROMPT_DIR = Path(__file__).resolve().parent / "prompts"
 LONG_DOC_CHARS = 60000       # これを超える文書は節の抜き取りを変えて追加で読む（最大 3回）
@@ -111,8 +112,8 @@ def find_relations(ctx: Ctx, docs: list[dict], profiles: dict, shared: dict, fai
                 "exceptions": profiles.get(d["doc_id"], {}).get("exceptions"),
                 "version": profiles.get(d["doc_id"], {}).get("version")}
                for d in docs if d["doc_id"] in profiles]
-    prompt = ("<documents>\n## 文書のプロファイル\n" + _dumps(compact) + "\n## 同じコードが出る文書の組と周りの抜き取り\n"
-              + _dumps(pair_rows) + "\n## 未解析の文書\n" + _dumps(failed) + "\n</documents>")
+    prompt = fence("documents", "## 文書のプロファイル\n" + _dumps(compact) + "\n## 同じコードが出る文書の組と周りの抜き取り\n"
+                   + _dumps(pair_rows) + "\n## 未解析の文書\n" + _dumps(failed))
     res = ctx.llm.call_json("relation", load_prompt("relation"), prompt, ["relations", "conflicts"])
     if not isinstance(res, dict):
         return {"relations": [], "conflicts": [], "name_only": [], "cross_doc_question_angles": [], "failed": True}
@@ -139,9 +140,10 @@ def _stats_summary(docs: list[dict], stats: dict, shared: dict) -> dict:
 
 def synthesize(ctx: Ctx, docs, profiles, relations, stats, shared, failed) -> dict | None:
     from autopilot.domain_draft import DOMAIN_KEYS
-    prompt = ("<documents>\n## 文書のプロファイル\n" + _dumps(list(profiles.values()))
-              + "\n## 関係と矛盾\n" + _dumps(relations) + "\n## コードで数えた統計\n" + _dumps(_stats_summary(docs, stats, shared))
-              + "\n## 未解析の文書\n" + _dumps(failed) + "\n</documents>\n\n## 形の見本（domain/example.yaml）\n"
+    prompt = (fence("documents", "## 文書のプロファイル\n" + _dumps(list(profiles.values()))
+                    + "\n## 関係と矛盾\n" + _dumps(relations) + "\n## コードで数えた統計\n" + _dumps(_stats_summary(docs, stats, shared))
+                    + "\n## 未解析の文書\n" + _dumps(failed))
+              + "\n\n## 形の見本（domain/example.yaml）\n"
               + _example_text(ctx.paths) + "\n## 使ってよい設定キー\n" + ", ".join(DOMAIN_KEYS))
     res = ctx.llm.call_json("synthesizer", load_prompt("synthesizer"), prompt, ["corpus_profile", "domain"])
     if isinstance(res, dict) and isinstance(res.get("domain"), dict) and isinstance(res.get("corpus_profile"), dict):
@@ -182,7 +184,7 @@ def critique(ctx: Ctx, domain: dict, extract_dir, seed: int) -> dict:
     excerpts = [{"doc_id": b["doc_id"], "text": b["text"][:400]}
                 for b in rnd.sample(body, min(CRITIC_EXCERPTS, len(body)))]
     prompt = ("## ドメイン設定の下書き\n" + _dumps(domain) + "\n## コードの検査の結果（各パターンが当たった文字列）\n" + _dumps(reports)
-              + "\n<documents>\n## 資料からの抜き取り\n" + _dumps(excerpts) + "\n</documents>")
+              + "\n" + fence("documents", "## 資料からの抜き取り\n" + _dumps(excerpts)))
     res = ctx.llm.call_json("domain_critic", load_prompt("domain_critic"), prompt, ["issues"])
     return res if isinstance(res, dict) else {"issues": [], "missing": [], "failed": True}
 

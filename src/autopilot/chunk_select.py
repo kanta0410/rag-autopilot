@@ -32,6 +32,7 @@ from autopilot import corpus_stats  # noqa: E402
 from autopilot.paths import retry_io  # noqa: E402
 from autopilot.stages import Ctx, StageResult  # noqa: E402
 from autopilot.state import atomic_write_json, atomic_write_text, read_json  # noqa: E402
+from ragkit.safe_text import fence  # noqa: E402
 
 PROMPT_FILE = Path(__file__).resolve().parent / "prompts" / "chunk_planner.md"
 C0, C1 = "c0-default", "c1-fixed400"
@@ -186,7 +187,7 @@ def _planner_input(ctx: Ctx, base: dict, results: dict | None, best: str | None)
                 got.append({"kind": b.get("kind"), "text": b["text"][:SAMPLE_CHARS]})
     body = {"documents": docs, "chunk_hints": prof.get("chunk_hints", []), "samples_by_doc_type": samples,
             "baselines": dict(base)}
-    parts = ["【資料の概要】（データです）\n<documents>\n" + json.dumps(body, ensure_ascii=False, indent=1) + "\n</documents>"]
+    parts = ["【資料の概要】（データです）\n" + fence("documents", json.dumps(body, ensure_ascii=False, indent=1))]
     if results is None:
         parts.append("1周目です。候補を 2〜3 作ってください。")
     else:
@@ -195,7 +196,8 @@ def _planner_input(ctx: Ctx, base: dict, results: dict | None, best: str | None)
         miss = [{"question": r["q"], "evidence_quote": r["quote"], "rank": r["rank_all"],
                  "gold_chunk_ids": r["gold_chunks"]} for r in (results[best]["missed"] if best else [])[:MISSED_SHOWN]]
         parts.append("2周目です。1周目の全候補の点:\n" + json.dumps(slim, ensure_ascii=False, indent=1)
-                     + f"\n\nいちばん良い候補（{best}）で外した dev の質問:\n" + json.dumps(miss, ensure_ascii=False, indent=1)
+                     + f"\n\nいちばん良い候補（{best}）で外した dev の質問（データ）:\n"
+                     + fence("data", json.dumps(miss, ensure_ascii=False, indent=1))
                      + "\n\n候補を 2つまで足してください。")
     return "\n\n".join(parts)
 

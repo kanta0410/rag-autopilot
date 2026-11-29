@@ -8,6 +8,8 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from ragkit.safe_text import as_data, one_line
+
 # 「大文字+ハイフン+数字」の類（F-101・HP-200・NT-2026-001・PRT-12A など）。前後が英数字・ハイフンなら拾わない
 CODE_LIKE = re.compile(r"(?<![A-Za-z0-9-])[A-Z]{1,6}(?:-[A-Z0-9]{1,6}){1,3}(?![A-Za-z0-9-])")
 HAS_DIGIT = re.compile(r"\d")
@@ -136,13 +138,14 @@ def build_profiler_input(doc: dict, blocks: list[dict], attempt: int = 0, seed: 
     picked = rnd.sample(secs, min(SECTION_SAMPLES, len(secs))) if secs else []
     sample = "\n\n".join(f"[{s['heading']}（p.{s['page']}）]\n{s['text'][:1500]}" for s in picked)
     codes = ", ".join(f"{c}×{n}" for c, n in stats["code_like_top"])
-    head = f"文書: doc_id={doc['doc_id']} ／ ファイル={doc.get('file', '')} ／ {doc.get('pages', '?')}ページ ／ {stats['chars']}字"
-    # 順に優先。字数が足りなければ後ろから切る
+    head = (f"文書: doc_id={one_line(doc['doc_id'], 80)} ／ ファイル={one_line(doc.get('file', ''), 200)}"
+            f" ／ {doc.get('pages', '?')}ページ ／ {stats['chars']}字")
+    # 順に優先。字数が足りなければ後ろから切る。本文の </documents> は区切りにならない。
     sections_txt = [
         head,
-        f"<documents>\n## 見出しの一覧\n{heads}\n## 表の見出し行\n{tables}",
-        f"## コードらしい文字列の上位（コードで数えた）\n{codes}",
-        f"## 最初の 3ページ\n{first}",
-        f"## 抜き取った節\n{sample}\n</documents>",
+        "<documents>\n## 見出しの一覧\n" + as_data(heads) + "\n## 表の見出し行\n" + as_data(tables),
+        "## コードらしい文字列の上位（コードで数えた）\n" + as_data(codes),
+        "## 最初の 3ページ\n" + as_data(first),
+        "## 抜き取った節\n" + as_data(sample) + "\n</documents>",
     ]
     return _fit(sections_txt, cap)

@@ -16,6 +16,8 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 
+from ragkit.safe_text import like_contains
+
 MISSING = -1   # 正解チャンクに届かなかった
 PARTIAL_QUOTE_RATIO = 0.5   # 写しのこの割合以上が続けて入るチャンクを「根拠」とみなす（丸ごと入るチャンクが無いとき）
 
@@ -40,14 +42,14 @@ def keywords_ok(answer: str, keywords: list) -> bool:
 def _legacy_ids(db, g: dict) -> set:
     sql, args = "SELECT chunk_id FROM chunks WHERE 1=1", []
     if g.get("file"):
-        sql += " AND file_name LIKE ?"
-        args.append(f"%{g['file']}%")
+        sql += " AND file_name LIKE ? ESCAPE '\\'"
+        args.append(like_contains(g["file"]))
     if g.get("page") is not None:
         sql += " AND page_start <= ? AND page_end >= ?"
         args += [int(g["page"]), int(g["page"])]
     if g.get("heading"):
-        sql += " AND heading LIKE ?"
-        args.append(f"%{g['heading']}%")
+        sql += " AND heading LIKE ? ESCAPE '\\'"
+        args.append(like_contains(g["heading"]))
     return {r[0] for r in db.execute(sql, args)}
 
 
@@ -55,8 +57,8 @@ def _quote_candidates(db, g: dict) -> list:
     """(chunk_id, 正規化した本文, page_start, page_end)。file があればその文書だけ。"""
     sql, args = "SELECT chunk_id, body, page_start, page_end FROM chunks", []
     if g.get("file"):
-        sql += " WHERE file_name LIKE ?"
-        args.append(f"%{g['file']}%")
+        sql += " WHERE file_name LIKE ? ESCAPE '\\'"
+        args.append(like_contains(g["file"]))
     return [(r[0], norm_quote(r[1]), r[2], r[3]) for r in db.execute(sql, args)]
 
 

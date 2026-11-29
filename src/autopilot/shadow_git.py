@@ -20,6 +20,7 @@ import uuid
 from pathlib import Path
 
 from autopilot.paths import retry_io
+from ragkit.safe_text import safe_rel
 
 # 追わないもの（作り直せる物・DB・状態）
 EXCLUDE_DIRS = {"__pycache__", ".pytest_cache", ".git", ".venv", "venv", "node_modules", ".mypy_cache", ".ruff_cache",
@@ -196,9 +197,9 @@ class ShadowGit:
         want = self._ls_tree(commit)
         now = self.scan()
         for rel in sorted(set(now) - set(want)):           # 基準に無かったファイルは、無視されていても消す
-            _unlink(now[rel])
+            _unlink(safe_rel(self.root, rel))
         for rel, sha in want.items():
-            p = self.root / rel
+            p = safe_rel(self.root, rel)
             if rel in now and blob_sha(self._read(p)) == sha:
                 continue
             _write(p, self._git("cat-file", "blob", sha))

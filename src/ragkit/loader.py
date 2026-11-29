@@ -10,6 +10,7 @@ from pathlib import Path, PurePosixPath
 
 from .extract import ExtractedDoc, extract_pdf
 from .extract_text import extract_text_file
+from .safe_text import iter_files, within_root
 
 DOC_EXTS = (".pdf", ".md", ".markdown", ".txt")
 DEFAULT_DENY_GLOBS = [".env", ".env.*", "*.pem", "*.key", "id_*", ".secrets/**", "01-private/**",
@@ -43,27 +44,34 @@ def list_docs(docs_dir, deny_globs=None) -> tuple[list[Path], list[Path]]:
     if not root.is_dir():
         return keep, drop
     real_root = root.resolve()
-    for p in sorted(root.rglob("*")):
-        rel = p.relative_to(root).as_posix()
+    # 記号リンクのディレクトリには降りない。ファイルのリンクは、解決先が root の中のときだけ読む。
+    for p in sorted(iter_files(root), key=lambda x: x.as_posix()):
+        try:
+            rel = p.relative_to(root).as_posix()
+            is_file = p.is_file()
+        except (OSError, ValueError):
+            continue
+        if not is_file:
+            continue
         if is_denied(rel, deny):
-            if p.is_file():
-                drop.append(p)
+            drop.append(p)
             continue
-        if not p.is_file():
+        if not within_root(real_root, p):
+            drop.append(p)
             continue
-        if p.is_symlink():
-            try:
-                p.resolve().relative_to(real_root)
-            except ValueError:
-                continue   # docs_dir の外を指すリンクは追わない
         if p.suffix.lower() in DOC_EXTS:
             keep.append(p)
     return keep, drop
 
 
-def extract_any(path, domain) -> ExtractedDoc:
-    """拡張子で読み分ける。文字が取れなければ UnreadableDoc。"""
+def extract_any(path, domain, root=None) -> ExtractedDoc:
+    """拡張子で読み分ける。文字が取れなければ UnreadableDoc。
+
+    root を渡したときは、解決した実体がその中にあるときだけ開く（記号リンクの付け替え対策）。
+    """
     path = Path(path)
+    if root is not None and not within_root(root, path):
+        raise UnreadableDoc("資料フォルダの外は読みません")
     ext = path.suffix.lower()
     if ext == ".pdf":
         doc = extract_pdf(path, header_margin=domain.header_margin, body_ratio=domain.body_font_ratio)

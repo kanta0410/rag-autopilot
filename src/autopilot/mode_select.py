@@ -63,9 +63,9 @@ def _resolve_db(ctx: Ctx) -> Path:
     if sel.get("db") and Path(sel["db"]).exists():
         return Path(sel["db"])
     from ragkit.chunk_policy import default_policy
-    import yaml
+    from ragkit.safe_text import load_yaml
     cy = Path(ctx.paths.domain_dir) / "chunking.yaml"
-    pol = (yaml.safe_load(cy.read_text(encoding="utf-8")) if cy.exists() else None) or default_policy()
+    pol = (load_yaml(cy.read_text(encoding="utf-8")) if cy.exists() else None) or default_policy()
     out = Path(ctx.paths.ap) / "mode_db" / "rag.db"
     chunk_select.ingest_policy(ctx, pol, out, Path(ctx.paths.ap) / "mode_db" / "chunking.yaml")
     return out

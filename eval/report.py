@@ -11,6 +11,7 @@ from pathlib import Path
 
 from phases import phase_scores, phase_table
 from scoring import MISSING, bucket
+from ragkit.safe_text import as_data, fence, one_line
 
 
 def latest_runs(db) -> dict:
@@ -90,8 +91,10 @@ def build_report(eval_db: str, out_md: str, out_json: str | None = None, primary
                               WHERE run_id=? AND correct=0 AND COALESCE(split,'dev')='dev' ORDER BY qid""", (rid,)).fetchall()
         L += ["", f"## dev の不正解（{len(fails)} 問。直す対象はここだけ）", ""]
         for q in fails:
-            L += [f"### {q[0]}（段階 {q[1]}）{q[2]}", f"- 理由: {q[3]} / エージェント: {'あり' if q[5] else 'なし'} / 道具 {q[6]}回",
-                  f"- 答え: {(q[4] or '(なし)')[:200]}", ""]
+            L += [f"### {one_line(q[0], 40)}（段階 {one_line(q[1], 20)}）",
+                  fence("data", q[2], 1000),
+                  f"- 理由: {as_data(q[3], 200)} / エージェント: {'あり' if q[5] else 'なし'} / 道具 {q[6]}回",
+                  f"- 答え: {as_data((q[4] or '(なし)')[:200])}", ""]
         held = p["splits"].get("heldout")
         if held and show_heldout:
             L += ["## held-out", "", f"- {held['n']} 問・正解 {held['correct']}・正解率 {pct(held['rate'])}（中身は出さない。見ながら直さない）", ""]
@@ -154,13 +157,13 @@ def build_improve_brief(eval_db: str, dev_questions: list, out_path, target_phas
         worst_row = min(rs, key=lambda r: (r[2] if r[2] is not None else float(r[3] or 0)))
         payload = json.loads(worst_row[6] or "{}")
         ids = payload.get("search_top10") or []
-        L += [f"## {qid}（平均 {mean:.2f}）{q.get('q', '')}", "",
-              f"- 模範解答: {(q.get('answer') or '(なし)')[:200]}",
-              f"- 今の答え: {(worst_row[5] or '(なし)')[:200]}（理由: {worst_row[4] or '-'}）",
+        L += [f"## {qid}（平均 {mean:.2f}）", fence("data", q.get("q", ""), 1000), "",
+              f"- 模範解答: {as_data((q.get('answer') or '(なし)')[:200])}",
+              f"- 今の答え: {as_data((worst_row[5] or '(なし)')[:200])}（理由: {as_data(worst_row[4] or '-')}）",
               f"- 順位の内訳: {_rank_text(ids, payload.get('gold_ids') or [])}",
-              f"- 検索の上位10件: {', '.join(f'{i}.{c}' for i, c in enumerate(ids, 1)) or '(なし)'}",
-              f"- 前ゲート: {payload.get('pre_gate') or 'なし'} / 後ゲート: {payload.get('post_gate') or 'なし'}",
-              f"- 足りたか判定: {payload.get('sufficiency') or payload.get('sufficiency_initial') or '(なし)'} / "
+              f"- 検索の上位10件: {', '.join(f'{i}.{one_line(c, 80)}' for i, c in enumerate(ids, 1)) or '(なし)'}",
+              f"- 前ゲート: {as_data(payload.get('pre_gate') or 'なし')} / 後ゲート: {as_data(payload.get('post_gate') or 'なし')}",
+              f"- 足りたか判定: {as_data(payload.get('sufficiency') or payload.get('sufficiency_initial') or '(なし)')} / "
               f"エージェント: {'あり' if payload.get('agent_used') else 'なし'}", ""]
     if warnings:
         L += ["## チャンクの警告", ""] + [f"- {json.dumps(w, ensure_ascii=False)}" for w in warnings[:30]] + [""]
