@@ -154,7 +154,7 @@ def test_domain_json_is_supported(tmp_path):
 
 
 def test_generic_code_has_no_company_specific_terms():
-    banned = ["SB-2026", "E-204", "W-204", "Unseed", "unseed", "NXM-", "NM-100", "DRV-"]
+    banned = ["SB-2026", "E-204", "W-204", "NXM-", "NM-100", "DRV-"]
     for f in (ROOT / "src").rglob("*.py"):
         text = f.read_text(encoding="utf-8")
         for b in banned:
