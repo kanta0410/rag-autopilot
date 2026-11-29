@@ -4,7 +4,7 @@ ingest は DB を毎回作り直す（差分更新はしない。READINESS.md �
 """
 from __future__ import annotations
 
-import glob
+import hashlib
 import json
 import os
 import re
@@ -16,7 +16,7 @@ import sqlite_vec
 from .chunk import build_chunks, parse_doc_no, slug_doc_id
 from .domain import Domain
 from .embed import get_embedder
-from .extract import extract_pdf
+from .loader import extract_any, list_docs
 
 DEFAULT_DB = os.environ.get("RAGKIT_DB", "data/rag.db")
 
@@ -106,26 +106,42 @@ def _fts_norm(s: str) -> str:
     return unicodedata.normalize("NFKC", s)
 
 
-def ingest(pdf_dir: str, domain: Domain, out: str | None = None, embedder=None, chunks_out: str | None = None) -> dict:
-    pdfs = sorted(glob.glob(os.path.join(pdf_dir, "*.pdf")))
-    if not pdfs:
-        raise FileNotFoundError(f"PDF が見つかりません: {pdf_dir}")
-    documents, chunks, taken = [], [], set()
-    for p in pdfs:
-        doc = extract_pdf(p, header_margin=domain.header_margin, body_ratio=domain.body_font_ratio)
+def ingest(pdf_dir: str, domain: Domain, out: str | None = None, embedder=None, chunks_out: str | None = None,
+           deny_globs: list | None = None) -> dict:
+    """資料のフォルダ（PDF・Markdown・テキスト）を取り込む。引数名 pdf_dir は古い呼び出しのため残す。
+
+    返す dict の `corpus_sha256` は documents.sha256（元のバイトのハッシュ）から作る。DB の名前の元になる。
+    秘密らしい名前のファイルは開かず `excluded` に、読めない資料は `skipped` に出す。
+    """
+    paths, excluded = list_docs(pdf_dir, deny_globs)
+    if not paths:
+        raise FileNotFoundError(f"資料（PDF・Markdown・テキスト）が見つかりません: {pdf_dir}")
+    documents, chunks, taken, skipped = [], [], set(), []
+    for p in paths:
+        try:
+            doc = extract_any(p, domain)
+        except Exception as e:  # noqa: BLE001  1件の失敗は記録して次へ
+            skipped.append({"file": p.name, "reason": f"{type(e).__name__}: {e}"})
+            continue
         doc_id = slug_doc_id(doc.file_name, taken)
         doc_no, rev = parse_doc_no(domain, doc.first_page_text)
         cs = build_chunks(doc, domain, doc_id, doc_no, rev)
         documents.append({"doc_id": doc_id, "file_name": doc.file_name, "title": doc.title, "doc_no": doc_no,
                           "rev": rev, "pages": doc.n_pages, "sha256": doc.sha256})
         chunks.extend(cs)
+    if not documents:
+        raise FileNotFoundError(f"読める資料がありません（{len(skipped)} 件が非対応・壊れ）: {pdf_dir}")
     aliases = collect_aliases(domain, chunks)
     add_alias_codes(chunks, aliases)
     out = out or DEFAULT_DB
     build_db(out, documents, chunks, aliases, embedder, domain)
     if chunks_out:
         Path(chunks_out).parent.mkdir(parents=True, exist_ok=True)
-        with open(chunks_out, "w", encoding="utf-8") as f:
+        with open(chunks_out, "w", encoding="utf-8", newline="\n") as f:
             for c in chunks:
                 f.write(json.dumps(c.__dict__, ensure_ascii=False) + "\n")
-    return {"documents": len(documents), "chunks": len(chunks), "aliases": len(aliases), "db": out}
+    h = hashlib.sha256()
+    for d in sorted(documents, key=lambda d: d["file_name"]):
+        h.update(f"{d['file_name']}\x00{d['sha256']}\x00".encode("utf-8"))
+    return {"documents": len(documents), "chunks": len(chunks), "aliases": len(aliases), "db": out,
+            "corpus_sha256": h.hexdigest(), "excluded": [p.name for p in excluded], "skipped": skipped}

@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS steps (
   detail_json TEXT,
   FOREIGN KEY (result_id) REFERENCES results(id)
 );
+CREATE TABLE IF NOT EXISTS answer_cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS judge_cache (key TEXT PRIMARY KEY, payload TEXT NOT NULL);
 """
 
 
@@ -52,8 +54,12 @@ def connect(path) -> sqlite3.Connection:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(p))
-    db.executescript(SCHEMA)
-    migrate(db)
+    try:
+        db.executescript(SCHEMA)
+        migrate(db)
+    except Exception:
+        db.close()
+        raise
     return db
 
 
@@ -64,6 +70,8 @@ EXTRA_COLUMNS = {
     "rank_all": "INTEGER",     # すべての gold がそろった順位（同上）
     "judge_model": "TEXT", "judge_verdict": "TEXT", "judge_faithful": "INTEGER",
     "judge_refusal_ok": "INTEGER", "judge_reason": "TEXT",
+    # 評価 v2（T06）: 何回目の答えか・答えの使い回しの鍵・写しが 1チャンクに入っている割合・1問の点（5.1）
+    "repeat": "INTEGER", "input_key": "TEXT", "integrity": "REAL", "score": "REAL",
 }
 
 

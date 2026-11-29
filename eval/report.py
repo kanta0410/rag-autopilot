@@ -106,6 +106,70 @@ def build_report(eval_db: str, out_md: str, out_json: str | None = None, primary
     return summary
 
 
+def _rank_text(ids: list, gold_ids: list) -> str:
+    pos = {c: i for i, c in enumerate(ids, 1)}
+    parts = []
+    for k, g in enumerate(gold_ids, 1):
+        ranks = [pos[c] for c in g if c in pos]
+        parts.append(f"正解{k}: " + (f"{min(ranks)}位" if ranks else ("圏外（上位10に無い）" if g else "チャンクが見つからない")))
+    return " / ".join(parts) or "正解チャンクの指定なし"
+
+
+def build_improve_brief(eval_db: str, dev_questions: list, out_path, target_phase: str, run_id: int | None = None,
+                        warnings: list | None = None, worst: int = 5) -> str:
+    """改善役に見せる唯一の報告（IMPROVE_BRIEF.md）。dev だけ。改善役は自分で回せないので、ここに全部入れる。
+
+    入れるもの: 狙うフェーズ・外した worst 問・各問の検索の上位 10件と順位の内訳・ゲートと足りたか判定の結果・チャンクの警告。
+    dev_questions に無い質問（held-out）は、DB に混ざっていても載せない。
+    """
+    dev = {q["id"]: q for q in dev_questions if (q.get("split") or "dev") == "dev"}
+    db = sqlite3.connect(eval_db)
+    try:
+        if run_id is None:
+            row = db.execute("SELECT MAX(run_id) FROM results WHERE COALESCE(split,'dev')='dev'").fetchone()
+            run_id = row[0] if row else None
+        rows = db.execute("""SELECT qid, repeat, score, correct, fail_reason, answer, payload_json FROM results
+                             WHERE run_id=? AND COALESCE(split,'dev')='dev' ORDER BY qid, repeat""", (run_id,)).fetchall() if run_id else []
+        rows = [r for r in rows if r[0] in dev]
+        ph = phase_scores(db, run_id, "dev") if run_id else None
+    finally:
+        db.close()
+    by_q: dict = defaultdict(list)
+    for r in rows:
+        by_q[r[0]].append(r)
+
+    def pts(rs):
+        return [r[2] if r[2] is not None else float(r[3] or 0) for r in rs]
+    ranked = sorted(((sum(pts(rs)) / len(rs), qid) for qid, rs in by_q.items()), key=lambda t: (t[0], t[1]))
+    bad = [(m, qid) for m, qid in ranked if m < 1.0][:worst]
+    L = ["# IMPROVE_BRIEF（dev だけ。改善役はこれだけを見る）", "", f"- 狙うフェーズ: {target_phase}",
+         f"- 外した問: {len(bad)} 問を載せる（dev {len(dev)} 問中。点の低い順）", ""]
+    if ph:
+        L += ["## 今のフェーズ別（dev）", "", "| フェーズ | 指標 | 値 |", "|---|---|---|"]
+        L += [f"| {a} | {b} | {c} |" for a, b, c in phase_table(ph)]
+        L.append("")
+    for mean, qid in bad:
+        q = dev[qid]
+        rs = by_q[qid]
+        worst_row = min(rs, key=lambda r: (r[2] if r[2] is not None else float(r[3] or 0)))
+        payload = json.loads(worst_row[6] or "{}")
+        ids = payload.get("search_top10") or []
+        L += [f"## {qid}（平均 {mean:.2f}）{q.get('q', '')}", "",
+              f"- 模範解答: {(q.get('answer') or '(なし)')[:200]}",
+              f"- 今の答え: {(worst_row[5] or '(なし)')[:200]}（理由: {worst_row[4] or '-'}）",
+              f"- 順位の内訳: {_rank_text(ids, payload.get('gold_ids') or [])}",
+              f"- 検索の上位10件: {', '.join(f'{i}.{c}' for i, c in enumerate(ids, 1)) or '(なし)'}",
+              f"- 前ゲート: {payload.get('pre_gate') or 'なし'} / 後ゲート: {payload.get('post_gate') or 'なし'}",
+              f"- 足りたか判定: {payload.get('sufficiency') or payload.get('sufficiency_initial') or '(なし)'} / "
+              f"エージェント: {'あり' if payload.get('agent_used') else 'なし'}", ""]
+    if warnings:
+        L += ["## チャンクの警告", ""] + [f"- {json.dumps(w, ensure_ascii=False)}" for w in warnings[:30]] + [""]
+    text = chr(10).join(L)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(text, encoding="utf-8", newline=chr(10))
+    return text
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()

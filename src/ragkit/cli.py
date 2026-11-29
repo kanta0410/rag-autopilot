@@ -18,8 +18,8 @@ def main(argv=None) -> int:
     ap.add_argument("--domain", default=None, help="ドメイン設定（YAML/JSON）。既定は domain/domain.yaml → domain/example.yaml")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("ingest", help="PDF のフォルダを取り込む（DB は作り直す）")
-    p.add_argument("--pdf-dir", required=True)
+    p = sub.add_parser("ingest", help="資料（PDF・Markdown・テキスト）のフォルダを取り込む（DB は作り直す）")
+    p.add_argument("--docs-dir", "--pdf-dir", dest="docs_dir", required=True, help="--pdf-dir は別名")
     p.add_argument("--chunks-out", default="data/chunks.jsonl")
 
     p = sub.add_parser("inspect", help="チャンクを確かめる（警告とサンプル）")
@@ -39,7 +39,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     dom = load_domain(a.domain)
     if a.cmd == "ingest":
-        res = ingest(a.pdf_dir, dom, a.db, chunks_out=a.chunks_out)
+        res = ingest(a.docs_dir, dom, a.db, chunks_out=a.chunks_out)
         print(json.dumps(res, ensure_ascii=False))
         return 0
     db = connect(a.db)

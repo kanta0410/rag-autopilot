@@ -21,7 +21,7 @@ from evaldb import connect, finish_run, save_extra, save_judgement, save_result,
 from judge import judge as run_judge  # noqa: E402
 from phases import ingest_stats, retrieval_ranks  # noqa: E402
 from report import build_report  # noqa: E402
-from scoring import resolve_gold, score_row  # noqa: E402
+from scoring import gold_integrity, has_quote, question_point, resolve_gold, score_row  # noqa: E402
 
 
 def load_questions(path: Path, split: str = "all") -> list:
@@ -37,7 +37,7 @@ def load_questions(path: Path, split: str = "all") -> list:
 
 
 def run_mode(engine, questions: list, mode: str, edb, meta: dict | None = None, log=print,
-             judge_llm=None, judge_model: str = "") -> int:
+             judge_llm=None, judge_model: str = "", repeats: int = 1, quarantine_ids=()) -> int:
     """judge_llm: llm(system, prompt) 形式の関数。None なら LLM 判定をしない。"""
     meta = dict(meta or {})
     try:
@@ -47,7 +47,8 @@ def run_mode(engine, questions: list, mode: str, edb, meta: dict | None = None, 
     if judge_llm is not None:
         meta["judge"] = judge_model
     run_id = start_run(edb, mode, meta)
-    for spec in questions:
+    quarantine_ids = set(quarantine_ids)
+    for spec, rep in [(q, r) for q in questions if q["id"] not in quarantine_ids for r in range(max(1, repeats))]:
         t0 = time.time()
         try:
             r = engine.answer(spec["q"], mode=mode)
@@ -60,13 +61,17 @@ def run_mode(engine, questions: list, mode: str, edb, meta: dict | None = None, 
             rk_first, rk_all = retrieval_ranks(engine, spec["q"], gold_sets)
         except Exception:  # noqa: BLE001
             rk_first = rk_all = None
-        save_extra(edb, rid, expect_refuse=int(bool(spec.get("expect_refuse"))), kw_ok=int(bool(m["keywords_ok"])),
-                   rank_first=rk_first, rank_all=rk_all)
         jv = ""
+        j = None
         if judge_llm is not None:
             j = run_judge(judge_llm, spec, r, engine.db, gold_sets)
             save_judgement(edb, rid, j, judge_model)
             jv = f" judge={j['verdict']}"
+        gold = spec.get("gold") or []
+        save_extra(edb, rid, expect_refuse=int(bool(spec.get("expect_refuse"))), kw_ok=int(bool(m["keywords_ok"])),
+                   rank_first=rk_first, rank_all=rk_all, repeat=rep,
+                   integrity=gold_integrity(engine.db, gold) if has_quote(gold) else None,
+                   score=question_point(spec, r, j) if j is not None else None)
         log(f"[{mode}] {spec['id']} correct={m['correct']} agent={r.get('agent_used')} tools={r.get('tool_calls')}{jv}")
     finish_run(edb, run_id)
     return run_id
@@ -88,6 +93,8 @@ def main(argv=None) -> int:
     ap.add_argument("--llm", choices=("claude-cli", "extractive"), default="claude-cli")
     ap.add_argument("--model", default="haiku")
     ap.add_argument("--judge", default="none", help="LLM 判定のモデル（sonnet など）。none なら判定しない")
+    ap.add_argument("--repeats", type=int, default=1, help="同じ問を何回答えるか")
+    ap.add_argument("--quarantine", default=None, help="隔離した問の一覧（JSONL）。載っている ID は答えない")
     ap.add_argument("--report", default="eval/REPORT.md")
     ap.add_argument("--summary", default="eval/last_summary.json")
     ap.add_argument("--with-heldout", action="store_true", help="人が見る用。REPORT.md に held-out の率を載せる")
@@ -101,8 +108,12 @@ def main(argv=None) -> int:
     edb = connect(a.eval_db)
     judge_llm = None if a.judge.lower() == "none" else get_llm("claude-cli", a.judge)
     meta = {"questions": qpath.name, "n": len(questions), "llm": a.llm, "model": a.model, "split": a.split}
+    qids = set()
+    if a.quarantine and Path(a.quarantine).exists():
+        qids = {json.loads(x)["id"] for x in Path(a.quarantine).read_text(encoding="utf-8").splitlines() if x.strip()}
     for mode in a.modes.split(","):
-        run_mode(engine, questions, mode.strip(), edb, meta, judge_llm=judge_llm, judge_model=a.judge)
+        run_mode(engine, questions, mode.strip(), edb, meta, judge_llm=judge_llm, judge_model=a.judge,
+                 repeats=a.repeats, quarantine_ids=qids)
     edb.close()
     primary = "adaptive" if "adaptive" in a.modes else a.modes.split(",")[0].strip()
     s = build_report(a.eval_db, a.report, a.summary, primary, a.with_heldout)
