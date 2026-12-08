@@ -130,3 +130,52 @@ def test_ap_wrapper_static_contract():
     sh = (ROOT / "scripts" / "ap.sh").read_text(encoding="utf-8")
     assert "'-m' 'autopilot'" in ps and "@args" in ps           # .venv の python で autopilot を呼ぶだけ
     assert '-m autopilot "$@"' in sh
+
+
+# ---- PC の KB: pc_setup.ps1 / pc.ps1 ----
+def _run_ps(shell, *args):
+    return subprocess.run([shell, "-NoProfile", "-NonInteractive", "-File", *map(str, args)],
+                          capture_output=True, text=True, encoding="utf-8", cwd=str(ROOT))
+
+
+def test_pc_scripts_exist():
+    names = {p.name for p in (ROOT / "scripts").iterdir() if p.is_file()}
+    assert {"pc_setup.ps1", "pc.ps1"} <= names
+
+
+@pytest.mark.skipif(not SHELLS, reason="PowerShell が無い")
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda p: Path(p).stem)
+def test_pc_setup_dry_run_lists_stages(shell):
+    r = _run_ps(shell, ROOT / "scripts" / "pc_setup.ps1", "-DryRun")
+    assert r.returncode == 0, r.stdout + r.stderr
+    for word in ("uv python install", "torch", "requirements", "できました"):
+        assert word in r.stdout, r.stdout
+
+
+@pytest.mark.skipif(not SHELLS, reason="PowerShell が無い")
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda p: Path(p).stem)
+def test_pc_setup_without_uv_stops_with_setup_4(shell):
+    r = _run_ps(shell, ROOT / "scripts" / "pc_setup.ps1", "-UvCommand", "no-such-uv-xyz")
+    assert r.returncode != 0
+    assert "uv が見つかりません" in r.stdout and "astral.sh/uv/install.ps1" in r.stdout, r.stdout + r.stderr
+
+
+@pytest.mark.skipif(not SHELLS, reason="PowerShell が無い")
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda p: Path(p).stem)
+def test_pc_start_dry_run_order_and_unknown_arg(shell):
+    r = _run_ps(shell, ROOT / "scripts" / "pc.ps1", "-DryRun", "start")
+    assert r.returncode == 0, r.stdout + r.stderr
+    a, b, c = r.stdout.find("pc-scan"), r.stdout.find("pc-build --profile quick"), r.stdout.find("pc-ask")
+    assert 0 <= a < b < c, r.stdout
+    r = _run_ps(shell, ROOT / "scripts" / "pc.ps1", "-DryRun", "verify")
+    assert r.returncode == 0 and "pc-verify" in r.stdout, r.stdout + r.stderr
+    assert _run_ps(shell, ROOT / "scripts" / "pc.ps1", "nosuch").returncode == 1
+    assert _run_ps(shell, ROOT / "scripts" / "pc.ps1").returncode == 1
+
+
+@pytest.mark.parametrize("name", ["pc_setup.ps1", "pc.ps1"])
+def test_pc_scripts_use_common_and_never_read_api_key(name):
+    text = (ROOT / "scripts" / name).read_text(encoding="utf-8-sig")
+    assert "ANTHROPIC_API_KEY" not in text
+    assert '_common.ps1' in text and "_API_KEY" in text and "Remove-Item" in text
+    assert "git push" not in text
