@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import ast
+import re
 from pathlib import Path
 
 PC_DIR = Path(__file__).resolve().parents[1] / "src" / "autopilot" / "pc"
@@ -24,6 +25,10 @@ METHOD_READ = {"read_text", "read_bytes", "iterdir", "rglob", "glob"}
 METHOD_WRITE = {"write_text", "write_bytes", "touch", "unlink", "rmdir", "rename", "chmod", "lchmod",
                 "symlink_to", "hardlink_to", "mkdir", "replace_file"}
 BANNED_MODULES = {"shutil", "tempfile", "subprocess"}
+# 送信の部品は sink.py も含めて pc の中で使わない(設計 3.7・監査 P15)
+NETWORK_MODULES = {"socket", "urllib", "http", "requests", "httpx", "smtplib", "ftplib", "aiohttp", "ssl",
+                   "ctypes"}
+ALIAS_WATCH = {"os", "shutil", "tempfile", "subprocess", "io", "codecs"}
 BANNED_ATTR_ANYWHERE = {"spawn_agent", "run_tree"}
 
 
@@ -60,12 +65,21 @@ def check_source(src: str, filename: str) -> list[str]:
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
-                if a.name.split(".")[0] in BANNED_MODULES and not write_ok:
+                top = a.name.split(".")[0]
+                if top in BANNED_MODULES and not write_ok:
                     hit(node, f"import {a.name}")
+                if top in NETWORK_MODULES and not (top == "ctypes" and filename == "known_folders.py"):
+                    hit(node, f"import {a.name}(送信・低い層の部品)")
+                if top in ALIAS_WATCH and a.asname and a.asname != top:
+                    hit(node, f"import {a.name} as {a.asname}(別名で見張りを外さない)")
         elif isinstance(node, ast.ImportFrom):
             mod = (node.module or "").split(".")[0]
             if mod in BANNED_MODULES and not write_ok:
                 hit(node, f"from {node.module} import")
+            if mod in NETWORK_MODULES and not (mod == "ctypes" and filename == "known_folders.py"):
+                hit(node, f"from {node.module} import(送信・低い層の部品)")
+            if mod in ALIAS_WATCH and any(a.name == "*" for a in node.names):
+                hit(node, f"from {node.module} import *")
             if mod == "os" and not write_ok:
                 for a in node.names:
                     if a.name in OS_WRITE or a.name in OS_READ:
@@ -94,6 +108,11 @@ def check_source(src: str, filename: str) -> list[str]:
                     hit(node, f"{base}.{f.attr}")
                 elif base in ("io", "codecs") and f.attr == "open" and not write_ok:
                     hit(node, f"{base}.open")
+                elif f.attr == "open" and not write_ok and any(
+                        isinstance(a, ast.Constant) and isinstance(a.value, str)
+                        and re.fullmatch(r"[rwabxt+]{1,4}", a.value) and set(a.value) & set("wax+")
+                        for a in [*node.args, *[k.value for k in node.keywords if k.arg == "mode"]]):
+                    hit(node, ".open() を書く形で開いている")
                 elif f.attr in METHOD_WRITE and not write_ok and not via_sink:
                     hit(node, f".{f.attr}()")
                 elif f.attr in METHOD_READ and not read_ok and not via_sink:

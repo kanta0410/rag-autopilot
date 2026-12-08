@@ -37,6 +37,13 @@ def _attr(v) -> str:
     return str(v if v is not None else "").replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def _safe_name(path) -> str:
+    """送るのはファイル名だけ。名前の中の電話・メールなども伏せる(監査 P15)。"""
+    from .redact import redact
+    name = str(path or "").replace("\\", "/").rsplit("/", 1)[-1]
+    return redact(name)[0]
+
+
 def _build_prompt(batch: list[dict]) -> str:
     docs = []
     for it in batch:
@@ -44,7 +51,7 @@ def _build_prompt(batch: list[dict]) -> str:
             f'<doc tid="{_attr(it.get("tid"))}" kind="{_attr(it.get("kind"))}" mtime="{_attr(it.get("mtime"))}" '
             # パスはフォルダ名(利用者名を含む)を送らない。ファイル名だけ(カードの source は手元で付ける)
             f'by_me_hint="{_attr(it.get("by_me_hint") or "unknown")}" '
-            f'name="{_attr(str(it.get("path") or "").replace(chr(92), "/").rsplit("/", 1)[-1])}">'
+            f'name="{_attr(_safe_name(it.get("path")))}">'
             f'{it.get("text") or ""}</doc>'
         )
     return "次の資料からカードを作ってください。\n\n" + "\n".join(docs)

@@ -207,3 +207,59 @@ def test_cli_lists_pc_commands_and_help(capsys):
             cli.main([name, "--help"])
         assert e.value.code == 0
         assert f"ap {name}" in capsys.readouterr().out
+
+
+# ---- 監査 P15 の指摘を再現するテスト(直した後は通る)
+def test_existing_folders_are_refused_as_work_or_kb(world, tmp_path):
+    busy = tmp_path / "busy"
+    busy.mkdir()
+    (busy / "大事.txt").write_text("消さないで", encoding="utf-8")
+    for args, root in ((["--kb", str(world["kb"])], busy), (["--kb", str(busy)], world["work"])):
+        rc = cli_pc.main("pc-scan", args, str(root), ask=lambda q: "はい", out=lambda s: None,
+                         env={"USERPROFILE": str(world["r"]["home"])}, known={}, gdrive_roots=[])
+        assert rc == 2
+    assert (busy / "大事.txt").read_text(encoding="utf-8") == "消さないで"
+    assert sorted(p.name for p in busy.iterdir()) == ["大事.txt"]
+    # ホーム・ドキュメントそのものも断る
+    rc = cli_pc.main("pc-scan", [], str(world["r"]["documents"]), ask=lambda q: "はい", out=lambda s: None,
+                     env={"USERPROFILE": str(world["r"]["home"])}, known={"Documents": world["r"]["documents"]})
+    assert rc == 2
+
+
+def test_pc_yaml_cannot_change_child_env_rules():
+    cfg = cli_pc.llm_config({"llm": {"drop_env_names": [], "drop_env_suffixes": []}, "models": {"pc_card": "haiku"}})
+    assert "_API_KEY" in cfg["llm"]["drop_env_suffixes"] and "ANTHROPIC_BASE_URL" in cfg["llm"]["drop_env_names"]
+    assert cfg["models"]["pc_card"] == "haiku"
+
+
+def test_consent_binds_to_content_not_only_paths(world):
+    from autopilot.pc import consent
+    work, kb, run = world["work"], world["kb"], world["run"]
+    assert run("pc-scan", "--kb", str(kb))[0] == 0
+    _set_send(work, True)
+    from autopilot.pc.sink import Sink
+    s = Sink(work)
+    assert consent.grant_consent2(s, work, {"send_to_claude": True}, lambda q: "はい")
+    idx = (work / "texts.jsonl").read_text(encoding="utf-8")
+    (work / "texts.jsonl").write_text(idx.replace('"chars": ', '"chars": 1', 1), encoding="utf-8")
+    assert not consent.consent2_valid(s, work, {"send_to_claude": True})
+
+
+def test_add_refuses_excluded_places(world):
+    r = world["r"]
+    lines = []
+    rc = cli_pc.main("pc-scan", ["--kb", str(world["kb"]), "--add", str(r["home"] / ".ssh")], str(world["work"]),
+                     ask=lambda q: "いいえ", out=lines.append, env={"USERPROFILE": str(r["home"])},
+                     known={"Documents": r["documents"]}, gdrive_roots=[])
+    assert rc == 1
+    assert any("断った" in x and ".ssh" in x for x in lines), lines
+
+
+def test_card_prompt_sends_only_redacted_file_name():
+    from autopilot.pc import cards
+    tel = "090-1234-5678"
+    llm = FakeLLMPool({"pc_card": lambda s, p: {"cards": []}})
+    cards.make_cards(llm, [{"tid": "t001", "path": "D:/秘密の場所/" + tel + "_見積.md", "kind": "md",
+                            "mtime": "2026-01-01", "text": "本文" * 30, "by_me_hint": "unknown"}])
+    prompt = llm.calls[0]["prompt"]
+    assert tel not in prompt and "秘密の場所" not in prompt and "_見積.md" in prompt

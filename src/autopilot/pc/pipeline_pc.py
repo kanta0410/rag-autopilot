@@ -122,13 +122,46 @@ def _is_within(child: Path, parent: Path) -> bool:
     return rules.is_within(child, parent)
 
 
+WORK_MARK = ".pc-kb-work"
+KB_MARK = ".pc-kb"
+
+
+def _check_own_root(path: Path, mark: str, what: str) -> None:
+    """この道具が作ったフォルダ(印がある)か、無い・空のフォルダだけを根にする。
+    既存のフォルダ(ドキュメントなど)を根にすると、上書きや pc-clean で本人のファイルを消せてしまう(監査 P15)。"""
+    from . import safe_fs
+    if not path.exists():
+        return
+    if not path.is_dir():
+        raise ValueError(f"{what}がフォルダではない: {path}")
+    if (path / mark).exists():
+        return
+    for _ in safe_fs.walk(path):
+        raise ValueError(f"{what}に、この道具の物でないファイルがある(空のフォルダか、新しい場所を選ぶ): {path}")
+
+
+def _check_not_user_place(path: Path, env: dict | None, known: dict | None) -> None:
+    """ホームそのもの・ドキュメントなどの既定の場所そのものは根にしない。"""
+    home = Path((env or {}).get("USERPROFILE") or Path.home())
+    bad = [home, *[Path(p) for p in (known or {}).values()]]
+    for b in bad:
+        if rules._key(path) == rules._key(b):
+            raise ValueError(f"ホームやドキュメントそのものは根にしない: {path}")
+    if path.parent == path:
+        raise ValueError("ドライブの根は根にしない")
+
+
 def open_ctx(work_root: Path, repo_root: Path, kb_root: Path | None = None, ask=input, out=print,
              known=None, env=None, gdrive_roots=None, today: str | None = None) -> PcCtx:
     """作業フォルダを開く(無ければ作る)。pc-kb.yaml を読み、無ければ既定で書く。"""
     work_root, repo_root = Path(work_root).absolute(), Path(repo_root).absolute()
     if _is_within(work_root, repo_root):
         raise ValueError("作業フォルダをリポジトリの中に置かない(相手のデータが道具に混ざる)")
+    _check_not_user_place(work_root, env, known)
+    _check_own_root(work_root, WORK_MARK, "作業フォルダ")
     wsink = Sink(work_root)
+    if not wsink.exists(work_root / WORK_MARK):
+        wsink.write_text(work_root / WORK_MARK, "pc-kb の作業フォルダ。pc-clean で消せます。\n")
     raw = wsink.read_text(work_root / "pc-kb.yaml")
     cfg = dict(DEFAULT_PC_CFG)
     if raw:
@@ -136,10 +169,16 @@ def open_ctx(work_root: Path, repo_root: Path, kb_root: Path | None = None, ask=
     kb = Path(kb_root or cfg.get("kb_root") or default_kb_root(known)).absolute()
     if _is_within(kb, repo_root):
         raise ValueError("KB をリポジトリの中に置かない")
+    if _is_within(kb, work_root) or _is_within(work_root, kb):
+        raise ValueError("KB と作業フォルダは別の場所にする")
+    _check_not_user_place(kb, env, known)
+    _check_own_root(kb, KB_MARK, "KB の置き場")
     cfg["kb_root"] = str(kb)
     if not raw or kb_root:
         wsink.write_text(work_root / "pc-kb.yaml", PC_YAML_HEAD + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False))
     sink = Sink(kb, work_root)
+    if not sink.exists(kb / KB_MARK):
+        sink.write_text(kb / KB_MARK, "pc-kb が作った KB。\n")
     return PcCtx(work_root=work_root, kb_root=kb, repo_root=repo_root, sink=sink, cfg=cfg, ask=ask, out=out,
                  known=known, env=env, gdrive_roots=gdrive_roots, today=today or date.today().isoformat())
 
@@ -181,7 +220,14 @@ def resolve_scope(ctx: PcCtx, add=(), drop=()) -> tuple[list[ScopeEntry], list[s
     inc = list(ctx.cfg.get("scope", {}).get("include") or []) + [str(a) for a in add]
     exc = list(ctx.cfg.get("scope", {}).get("exclude") or []) + [str(d) for d in drop]
     for p in inc:
-        why = refuse_reason(Path(p), home)
+        real = Path(p).resolve()   # ジャンクションの先も含めて調べる(監査 P15)
+        why = refuse_reason(Path(p), home) or refuse_reason(real, home)
+        if not why:
+            for part in (*Path(p).absolute().parts, *real.parts):
+                kind = rules.dir_excluded(part)
+                if kind:
+                    why = f"除外の場所({kind})"
+                    break
         if why:
             refused.append(f"{p}: {why}")
             continue
@@ -528,6 +574,9 @@ def _size(path: Path) -> int:
 def clean(ctx: PcCtx) -> int:
     mb = _size(ctx.work_root) / 1e6
     ctx.out(f"作業フォルダ: {ctx.work_root}({mb:.1f} MB)。KB({ctx.kb_root})は消しません")
+    if not ctx.sink.exists(ctx.work_root / WORK_MARK):
+        ctx.out("この道具の作業フォルダの印が無いので、消しません")
+        return 2
     ans = ctx.ask("作業フォルダを消しますか? はい/いいえ: ").strip()
     if ans != "はい":
         ctx.out("消しませんでした")

@@ -27,16 +27,28 @@ def work_root_from(root_arg: str | None, env=None) -> Path:
 
 
 def llm_config(pc_cfg: dict) -> dict:
-    """config.DEFAULTS(役とモデル・llm の決まり)に、pc-kb.yaml の llm・models を重ねる。"""
+    """config.DEFAULTS(役とモデル・llm の決まり)に、pc-kb.yaml の models だけを重ねる。
+
+    llm(drop_env_* など子の環境の決まり)は上書きさせない。送り先や API キーが変わるのを防ぐ(監査 P15)。
+    """
     from autopilot.config import DEFAULTS, _merge
     cfg = copy.deepcopy(DEFAULTS)
-    over = {k: pc_cfg[k] for k in ("llm", "models") if isinstance(pc_cfg.get(k), dict)}
-    return _merge(cfg, over)
+    models = pc_cfg.get("models")
+    if isinstance(models, dict):
+        cfg = _merge(cfg, {"models": {str(k): str(v) for k, v in models.items()}})
+    return cfg
 
 
 def default_pc_llm(pc_cfg: dict, work_root: Path):
+    """子の claude は、作業フォルダの中の空のフォルダで起こし、指示書の一時ファイルも作業フォルダの中に置く。"""
     from autopilot.llm_pool import LLMPool
-    return LLMPool(llm_config(pc_cfg), ledger_path=work_root / ".autopilot" / "calls.jsonl")
+    from autopilot.pc.sink import Sink
+    s = Sink(work_root)
+    cwd = s.mkdir(work_root / "llm_cwd")
+    tmp = s.mkdir(work_root / "tmp")
+    pool = LLMPool(llm_config(pc_cfg), ledger_path=work_root / ".autopilot" / "calls.jsonl", tmp_dir=tmp)
+    pool.cwd = str(cwd)
+    return pool
 
 
 def _parser(cmd: str) -> argparse.ArgumentParser:

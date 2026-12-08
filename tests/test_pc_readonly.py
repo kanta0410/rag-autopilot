@@ -136,3 +136,12 @@ def test_walk_does_not_follow_junction(tmp_path):
     _winapi.CreateJunction(str(out), str(root / "j"))
     names = [i.path.name for i in safe_fs.walk(root)]
     assert names == ["a.md"]
+
+
+def test_ast_rules_catch_aliases_network_and_write_open():
+    bad = ("import os as o\nfrom os import *\nimport socket\nimport urllib.request\n"
+           "def f(p):\n    Path(p).open('w')\n    Path(p).open(mode='a')\n")
+    hits = check_source(bad, "evil.py")
+    for needle in ["as o", "import *", "socket", "urllib", ".open() を書く形"]:
+        assert any(needle in h for h in hits), (needle, hits)
+    assert check_source("def f(z):\n    z.open('word/document.xml')\n", "ok.py") == []

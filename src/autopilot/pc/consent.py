@@ -36,7 +36,13 @@ def read_send_list(sink, work_root) -> list[str]:
 
 
 def send_list_hash(sink, work_root) -> str:
-    return hashlib.sha256("\n".join(read_send_list(sink, work_root)).encode("utf-8")).hexdigest()
+    """送る一覧の行 + 中身(texts.jsonl: 元のハッシュ・伏せた後の字数)に結びつける。
+    一覧が同じでも、ファイルの中身が変わって pc-scan をやり直したら聞き直す(監査 P15)。"""
+    h = hashlib.sha256("\n".join(read_send_list(sink, work_root)).encode("utf-8"))
+    idx = sink.read_text(work_root / "texts.jsonl", default="") or ""
+    if idx:
+        h.update(b"\n--texts--\n" + idx.encode("utf-8"))
+    return h.hexdigest()
 
 
 def grant_consent2(sink, work_root, pc_cfg: dict, ask, yes: bool = False) -> bool:
