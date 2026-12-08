@@ -155,3 +155,13 @@ def test_no_api_key_usage_in_code():
     )
     hits = [str(p.relative_to(ROOT)) for p in _files(("src",)) if read.search(_text(p))]
     assert hits == [], f"ANTHROPIC_API_KEY を読むコードがある: {hits}"
+
+
+def test_pc_has_no_network_or_upload_code():
+    """PC の KB(設計 3.7): 送信・アップロード・計測の送り先のコードを持たない。LLM は LLMPool だけ。"""
+    pat = re.compile(r"^\s*(import|from)\s+(requests|httpx|urllib\.request|urllib3|http\.client|socket|smtplib|"
+                     r"ftplib|aiohttp|boto3|google\.cloud)\b|urlopen\(|git\s+push", re.MULTILINE)
+    files = list((ROOT / "src" / "autopilot" / "pc").glob("*.py")) + [ROOT / "src" / "autopilot" / "cli_pc.py"]
+    files += [ROOT / "scripts" / "pc.ps1"]
+    hits = [str(p.relative_to(ROOT)) for p in files if p.exists() and pat.search(_text(p))]
+    assert hits == [], hits

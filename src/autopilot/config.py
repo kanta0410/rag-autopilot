@@ -24,6 +24,9 @@ DEFAULTS: dict = {
         "profiler": "sonnet", "relation": "sonnet", "synthesizer": "opus", "domain_critic": "sonnet",
         "chunk_planner": "opus", "question_writer": "sonnet", "question_solver": "haiku", "answerer": "haiku",
         "judge": "sonnet", "improver": "sonnet", "doctor": "opus", "auditor": "opus",
+        # PC を読んで KB を作る(docs/PC_KB_DESIGN.md)。カードと芯は sonnet、評価の答えと採点は haiku
+        "pc_card": "sonnet", "pc_core": "sonnet", "pc_voice": "sonnet", "pc_index": "sonnet",
+        "pc_questions": "sonnet", "pc_eval": "haiku",
     },
     "questions": {
         "dev": 60, "heldout": 30, "seed": 20261129,
