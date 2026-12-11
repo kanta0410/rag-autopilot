@@ -289,7 +289,7 @@
       "free_tier": "Hobby は無料だが個人の非商用だけ。会社の仕事で使うなら Pro(1人 月 20 米ドル前後)〔要確認〕", "minutes": 5,
       "needs": {"phone": false, "card": false, "admin": false},
       "url": "https://vercel.com/signup",
-      "stop_at": "「Continue with GitHub」の後の GitHub の許可(Authorize)は本人。プランの選択(Hobby/Pro)は本人が決める",
+      "stop_at": "「Continue with GitHub」を押すと規約に同意したことになるので、押すのは本人。その後の GitHub の許可(Authorize)も本人。Hobby/Pro は本人が決める",
       "detect": {"files": ["%APPDATA%\\com.vercel.cli\\Data\\auth.json", "%APPDATA%\\com.vercel.cli\\auth.json", "%USERPROFILE%\\.local\\share\\com.vercel.cli\\auth.json"]},
       "depends_on": ["github_account"]
     },
@@ -299,7 +299,7 @@
       "free_tier": "無料", "minutes": 10,
       "needs": {"phone": true, "card": false, "admin": false, "google_account": true},
       "url": "https://www.kaggle.com/account/login?phase=startRegisterTab",
-      "stop_at": "「Google で登録」の後の Google の許可・規約の同意・電話番号と確認コードは本人",
+      "stop_at": "「Register with Google」(Google の情報を使う許可になる)・規約の同意・電話番号と確認コードは本人",
       "detect": {"env": ["KAGGLE_API_TOKEN", "KAGGLE_KEY"], "files": ["%USERPROFILE%\\.kaggle\\kaggle.json", "%USERPROFILE%\\.kaggle\\access_token"]},
       "depends_on": ["google_account"]
     },
