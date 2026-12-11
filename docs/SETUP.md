@@ -123,6 +123,8 @@ powershell -ExecutionPolicy Bypass -File C:\work\rag-autopilot\scripts\pc.ps1 st
 
 そのあと約 25 分で KB ができます(速い設定。文書 150 件まで)。途中の様子は画面に出ます。
 
+**Google ドライブ(G: などのドライブ)は、ファイルの名前の一覧だけを作り、中身は読みません。** 開くとダウンロードが起きるためです。中身も読んでほしいフォルダは、下の `--add` で選んでください(例: `--add "G:\マイドライブ\仕事"`)。
+
 範囲をあとから変えるとき:
 
 ```powershell

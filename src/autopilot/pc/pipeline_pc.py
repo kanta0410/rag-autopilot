@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import time
@@ -163,7 +164,7 @@ def open_ctx(work_root: Path, repo_root: Path, kb_root: Path | None = None, ask=
     if not wsink.exists(work_root / WORK_MARK):
         wsink.write_text(work_root / WORK_MARK, "pc-kb の作業フォルダ。pc-clean で消せます。\n")
     raw = wsink.read_text(work_root / "pc-kb.yaml")
-    cfg = dict(DEFAULT_PC_CFG)
+    cfg = copy.deepcopy(DEFAULT_PC_CFG)
     if raw:
         cfg.update(yaml.safe_load(raw) or {})
     kb = Path(kb_root or cfg.get("kb_root") or default_kb_root(known)).absolute()
@@ -190,7 +191,7 @@ def save_cfg(ctx: PcCtx) -> None:
 
 def reload_cfg(ctx: PcCtx) -> dict:
     raw = ctx.sink.read_text(ctx.work_root / "pc-kb.yaml") or ""
-    cfg = dict(DEFAULT_PC_CFG)
+    cfg = copy.deepcopy(DEFAULT_PC_CFG)
     cfg.update(yaml.safe_load(raw) or {})
     ctx.cfg = cfg
     return cfg
@@ -263,6 +264,19 @@ def skip_dir_for(ctx: PcCtx, exclude=()):
     return rules.make_skip_dir([ctx.kb_root, ctx.work_root, ctx.repo_root, *map(Path, exclude)])
 
 
+def _no_read_for(ctx: PcCtx, on: list[ScopeEntry], refused: list[str]):
+    """目録だけの場所の中で、本人が足したフォルダでない物は読まない。"""
+    listed = [e.path for e in on if not e.read_content]
+    picked = [Path(p) for p in ctx.cfg.get("scope", {}).get("include") or []
+              if not any(r.startswith(f"{p}: ") for r in refused)]   # 断った物は数えない
+
+    def no_read(path: Path) -> bool:
+        return (any(_is_within(path, d) for d in listed)
+                and not any(_is_within(path, a) for a in picked))
+
+    return no_read
+
+
 # ---------------------------------------------------------------- pc-scan(P0〜P5。LLM は 0 回)
 def scan(ctx: PcCtx, add=(), drop=(), profile: str | None = None, include_review=(), skip_consent1=False) -> int:
     from . import extract_pc, preview, select
@@ -289,7 +303,8 @@ def scan(ctx: PcCtx, add=(), drop=(), profile: str | None = None, include_review
     t0 = time.time()
     exclude = ctx.cfg.get("scope", {}).get("exclude") or []
     cat = catalog.build_catalog(ctx.sink, ctx.db, [(e.label, e.path) for e in on],
-                                skip_dir=skip_dir_for(ctx, exclude), file_class=rules.file_class)
+                                skip_dir=skip_dir_for(ctx, exclude), file_class=rules.file_class,
+                                no_read=_no_read_for(ctx, on, refused))
     ctx.out(f"目録: {cat['n_files']} 件・外した {cat['n_excluded']} 件({cat['sec']} 秒)")
     # P2 候補
     rows, sstats = select.select_candidates(ctx.db, limit=lim["select"], include_review=include_review)

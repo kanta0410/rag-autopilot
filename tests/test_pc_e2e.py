@@ -9,8 +9,11 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import re
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -263,3 +266,48 @@ def test_card_prompt_sends_only_redacted_file_name():
                             "mtime": "2026-01-01", "text": "本文" * 30, "by_me_hint": "unknown"}])
     prompt = llm.calls[0]["prompt"]
     assert tel not in prompt and "秘密の場所" not in prompt and "_見積.md" in prompt
+
+
+# ---- 監査の残り: G: のストリーミング(クラウドだけの印が立たない)は、既定で目録だけ
+def test_streaming_root_is_detected_by_drive_letter():
+    from autopilot.pc.known_folders import is_streaming_root
+    if os.name != "nt":
+        pytest.skip("Windows のドライブ文字の形")
+    assert is_streaming_root(Path("G:\\マイドライブ"))
+    assert is_streaming_root(Path("H:\\My Drive"))
+    assert not is_streaming_root(Path("C:\\work\\Google Drive\\My Drive"))   # ミラー(手元にある)
+    assert not is_streaming_root(Path("G:\\仕事"))
+
+
+def _send_list(work):
+    return (work / "send_list.txt").read_text(encoding="utf-8")
+
+
+def test_streaming_drive_is_catalogued_but_never_opened(world, monkeypatch):
+    from autopilot.pc import known_folders
+    gd = world["r"]["gdrive"]
+    monkeypatch.setattr(known_folders, "is_streaming_root", lambda p: Path(p) == gd)
+    safe_fs.OPEN_LOG.clear()
+    rc, out = world["run"]("pc-scan")
+    assert rc == 0, out
+    assert not [p for p in safe_fs.OPEN_LOG if str(gd) in p]
+    assert str(gd) not in _send_list(world["work"])
+    with contextlib.closing(sqlite3.connect(str(world["work"] / "catalog.db"))) as con:
+        rows = con.execute("SELECT cloud_only FROM files WHERE name = ?", ("読書 メモ.md",)).fetchall()
+    assert rows == [(1,)]          # 目録には入る
+    assert "目録だけ" in out
+
+
+def test_streaming_folder_added_by_person_is_read(world, monkeypatch):
+    from autopilot.pc import known_folders, rules
+    from make_pc_home import BODY, write_text
+    real = rules.dir_excluded     # テストの一時フォルダは AppData の下なので、--add が断られないようにする
+    monkeypatch.setattr(rules, "dir_excluded", lambda n: None if n == "AppData" else real(n))
+    gd = world["r"]["gdrive"]
+    picked = write_text(gd / "仕事" / "選んだ メモ.md", "# 選んだ\n\n" + BODY + "\n選んだフォルダの文。")
+    monkeypatch.setattr(known_folders, "is_streaming_root", lambda p: Path(p) == gd)
+    safe_fs.OPEN_LOG.clear()
+    rc, out = world["run"]("pc-scan", "--add", str(gd / "仕事"))
+    assert rc == 0, out
+    assert str(picked) in _send_list(world["work"])
+    assert not [p for p in safe_fs.OPEN_LOG if "読書 メモ.md" in p]   # 選んでいない物は開かない

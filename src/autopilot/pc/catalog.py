@@ -29,7 +29,9 @@ def _default_class(name: str):
     return ("read", None)
 
 
-def build_catalog(sink, db_path, roots: list[tuple[str, Path]], skip_dir=None, file_class=None) -> dict:
+def build_catalog(sink, db_path, roots: list[tuple[str, Path]], skip_dir=None, file_class=None,
+                  no_read=None) -> dict:
+    """no_read(ファイルのパス) が True の物は、目録に入れて「クラウドだけ」の印を付ける(中身は読まれない)。"""
     t0 = time.time()
     file_class = file_class or _default_class
     dbp = sink.path(db_path)
@@ -49,7 +51,8 @@ def build_catalog(sink, db_path, roots: list[tuple[str, Path]], skip_dir=None, f
                         excluded[k] = excluded.get(k, 0) + 1
                         continue
                     batch.append((str(fi.path), label, str(fi.path.parent), fi.path.name, fi.path.suffix.lower(),
-                                  fi.size, fi.mtime_ns, fi.attrs, int(fi.cloud_only), cls, reason))
+                                  fi.size, fi.mtime_ns, fi.attrs,
+                                  int(fi.cloud_only or bool(no_read and no_read(fi.path))), cls, reason))
                     if len(batch) >= 5000:
                         _insert(con, batch)
                         batch = []

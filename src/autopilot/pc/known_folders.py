@@ -81,6 +81,16 @@ def _find_gdrive() -> list[Path]:
     return found
 
 
+def is_streaming_root(path) -> bool:
+    """Google ドライブの仮想ドライブ(ストリーミング)の「マイドライブ」か(ドライブ文字の直下)。
+
+    ここのファイルは、クラウドだけにあっても属性の印が立たない(実機で確認 2026-12-11)。
+    開くとダウンロードが起きるので、属性では見分けず、場所ごと「目録だけ」にする。
+    """
+    p = Path(path)
+    return p.name in ("マイドライブ", "My Drive") and bool(p.anchor) and p.parent == Path(p.anchor)
+
+
 def default_scope(known: dict[str, Path] | None = None, env: dict | None = None,
                   gdrive_roots: list[Path] | None = None) -> list[ScopeEntry]:
     if known is None:
@@ -96,7 +106,11 @@ def default_scope(known: dict[str, Path] | None = None, env: dict | None = None,
     if env.get("OneDriveConsumer"):
         on.append(ScopeEntry("OneDrive(個人)", Path(env["OneDriveConsumer"]), True, True))
     for g in gdrive:
-        on.append(ScopeEntry("Google ドライブ", Path(g), True, True, "手元にある物だけ読む"))
+        if is_streaming_root(g):
+            on.append(ScopeEntry("Google ドライブ", Path(g), True, False,
+                                 "目録だけ(中身は読まない。読むフォルダは --add で選ぶ)"))
+        else:
+            on.append(ScopeEntry("Google ドライブ", Path(g), True, True, "手元にある物だけ読む"))
     on = [e for e in on if e.path.is_dir()]
     keep = {_key(p) for p in dedupe_roots([e.path for e in on])}
     out, used = [], set()
