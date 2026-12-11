@@ -146,3 +146,44 @@ def test_db_outside_roots_refused(env, tmp_path):
 def test_ast_clean():
     hits = [h for h in check_pc_package() if h.startswith("catalog.py")]
     assert hits == [], hits
+
+
+# ---- 監査の残り: 前後の比べに属性も入れる(大きさと日時が同じでも、変わったと分かる)
+def _fake_attrs(monkeypatch, size, attrs):
+    real = safe_fs._file_attributes
+    monkeypatch.setattr(safe_fs, "_file_attributes", lambda st: attrs if st.st_size == size else real(st))
+
+
+@pytest.mark.parametrize("before,after", [
+    (0x20, 0x20 | 0x1),          # 読み取り専用になった
+    (0x20, 0x20 | 0x2),          # 隠しになった
+    (0x20, 0x20 | 0x4),          # システムになった
+    (0x400000, 0x20),            # クラウドだけの物がダウンロードされた
+    (0x1000, 0x20),              # オフラインの物が手元に来た
+])
+def test_verify_detects_attribute_change(tmp_path, monkeypatch, before, after):
+    target = write_text(tmp_path / "pc" / "a.md", "x" * 321)
+    write_text(tmp_path / "pc" / "b.md", "y" * 100)
+    sink = Sink(tmp_path / "work")
+    db = tmp_path / "work" / "c.db"
+    _fake_attrs(monkeypatch, 321, before)
+    catalog.build_catalog(sink, db, [("pc", tmp_path / "pc")])
+    assert catalog.verify(sink, db)["changed"] == []
+    _fake_attrs(monkeypatch, 321, after)
+    v = catalog.verify(sink, db)
+    assert v["changed"] == [str(target)] and v["removed"] == [] and v["added"] == []
+
+
+@pytest.mark.parametrize("before,after", [
+    (0x20, 0x80),                # アーカイブの印(控えのソフトが勝手に変える)
+    (0x20, 0x20 | 0x2000),       # 検索の索引の印
+    (0x20 | 0x40000, 0x20),      # 一覧のときにしか出ない印(歩くときと 1 件の stat で違う)
+])
+def test_verify_ignores_noisy_attributes(tmp_path, monkeypatch, before, after):
+    write_text(tmp_path / "pc" / "a.md", "x" * 321)
+    sink = Sink(tmp_path / "work")
+    db = tmp_path / "work" / "c.db"
+    _fake_attrs(monkeypatch, 321, before)
+    catalog.build_catalog(sink, db, [("pc", tmp_path / "pc")])
+    _fake_attrs(monkeypatch, 321, after)
+    assert catalog.verify(sink, db)["changed"] == []

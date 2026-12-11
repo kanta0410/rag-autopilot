@@ -66,7 +66,7 @@ flowchart TD
 | 2 | 書く口は 1つ | `pc/sink.py` の `Sink(root)` だけが書く。書く前に `resolve()` して、根(下の 2つ)の中かを確かめる。外なら例外。リンク・ジャンクションは追わない | `::test_sink_refuses_outside`(`..`・絶対パス・リンク) |
 | 3 | 禁止の検査 | `pc/` の全ファイルを AST で調べる。`os.remove` `unlink` `rename` `replace` `rmdir` `utime` `chmod`・`shutil.*`・`Path.write_*` `touch` `unlink` `rename`・`"rb"` 以外の `open` は、`sink.py` の外にあれば落とす | `::test_no_write_calls_in_pc` |
 | 4 | LLM に道具なし | `LLMPool.call`(`--tools ""`)だけを使う。`spawn_agent` は pc では使わない。子の作業フォルダは空の作業フォルダ | `::test_pc_never_spawns_agent` |
-| 5 | 前後の証明 | 始めに範囲の全ファイルの(大きさ・更新日時)を目録に入れる。終わりに `ap pc-verify` で比べ、変わった件数を出す | `::test_verify_detects_change`(わざと 1件変えて検出) |
+| 5 | 前後の証明 | 始めに範囲の全ファイルの(大きさ・更新日時・属性: 読み取り専用/隠し/システム/オフライン/クラウドだけ)を目録に入れる。終わりに `ap pc-verify` で比べ、変わった件数を出す | `::test_verify_detects_change`(わざと 1件変えて検出) |
 
 書いてよい根は 2つだけ(始めに画面に出す):
 

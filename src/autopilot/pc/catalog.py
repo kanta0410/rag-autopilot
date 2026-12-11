@@ -25,6 +25,12 @@ CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT);
 _DROP = ("files_fts", "files", "folders", "counts", "meta")
 
 
+# 前後で比べる属性: 読み取り専用・隠し・システム・オフライン・クラウドだけ(開いてダウンロードされると消える)。
+# アーカイブや索引の印は、ほかのソフトが勝手に変えるので比べない。RECALL_ON_OPEN は歩くときにしか出ないので比べない。
+VERIFY_ATTRS = (0x1 | 0x2 | 0x4 | safe_fs.FILE_ATTRIBUTE_OFFLINE
+                | safe_fs.FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS)
+
+
 def _default_class(name: str):
     return ("read", None)
 
@@ -85,16 +91,16 @@ def verify(sink, db_path, rewalk: bool = True, skip_dir=None, file_class=None) -
     dbp = sink.path(db_path)
     file_class = file_class or _default_class
     with contextlib.closing(sqlite3.connect(str(dbp))) as con:
-        rows = con.execute("SELECT path, size, mtime_ns FROM files").fetchall()
+        rows = con.execute("SELECT path, size, mtime_ns, attrs FROM files").fetchall()
         roots_json = con.execute("SELECT v FROM meta WHERE k='roots'").fetchone()
     changed, removed = [], []
-    for path, size, mtime_ns in rows:
+    for path, size, mtime_ns, attrs in rows:
         try:
             fi = safe_fs.stat(path)
         except OSError:
             removed.append(path)
             continue
-        if fi.size != size or fi.mtime_ns != mtime_ns:
+        if fi.size != size or fi.mtime_ns != mtime_ns or (fi.attrs ^ attrs) & VERIFY_ATTRS:
             changed.append(path)
     added: list[str] = []
     if rewalk and roots_json:
