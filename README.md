@@ -1,5 +1,7 @@
 # rag-autopilot
 
+> **PC と AI 環境のセットアップ(Auto PC Setup)は [START.md](START.md) から。** 上から順にコピペするだけ。全体は [docs/AUTO_PC_SETUP.md](docs/AUTO_PC_SETUP.md)。
+
 自分の資料（PDF・Markdown・テキスト）を入れると、RAG が自動でできます。
 要るのは Claude のサブスク 1つ（Claude Code の `claude` コマンド）だけ。**API キーは使いません。**
 
@@ -186,6 +188,11 @@ PC を閉じても、電源が落ちても、`resume` で続きから行けま�
 ## 作り直せないもの（控えを取る）
 
 `domain/*.yaml`・`eval/questions.user.jsonl`・`.autopilot/reports/`・ホームの下の保管庫。DB は資料から作り直せます。
+
+## 別の使い方: Auto PC Setup(PC の AI 環境を1日で作る)
+
+Windows PC に、AI でアプリを作る道具(git・gh・uv・Node.js・VS Code・Claude Code など)とアカウントをそろえる道具も入っています。
+点検は `powershell -ExecutionPolicy Bypass -File scripts\pc_ai_doctor.ps1`(既定は何も変えない)。使い方・当日の流れ・止まる場所は `docs/AUTO_PC_SETUP.md`。
 
 ## しくみを読む
 

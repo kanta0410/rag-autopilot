@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "title": "Auto PC Setup カタログ(AI を自由に使って自分でアプリを作れる Windows PC)",
+  "updated": "2026-12-11",
+  "notes": [
+    "値段・無料枠は 2026-12 時点の目安〔要確認〕。当日は画面の表示を正とする。",
+    "required=true は当日に必ず入れる。false は任意(本人が望んだときだけ)。",
+    "minutes は 1人で進めたときの所要〔推定〕。待ち時間(ダウンロード・メールの届き)を含む。",
+    "detect.probe と install.method は、スクリプトに書いた決まった処理の名前だけ。カタログから任意のコマンドは動かさない。"
+  ],
+  "stages": [
+    {"id": "T0", "name": "点検", "what": "doctor で、入っている・いないを一覧にする(何も変えない)"},
+    {"id": "T1", "name": "道具を入れる", "what": "doctor -Apply。計画を見せて はい の後に winget などで入れる"},
+    {"id": "T2", "name": "アカウント", "what": "Chrome の台本。押す直前で止めて本人に渡す"},
+    {"id": "T3", "name": "ログインとキー", "what": "gh / claude のログイン。キーは本人が pc_ai_env.ps1 で入れる"},
+    {"id": "T4", "name": "確かめる", "what": "doctor をもう一度。足りないものが 0 か、任意だけか"},
+    {"id": "T5", "name": "最初のアプリ", "what": "Claude Code で小さなアプリを1つ作り、GitHub に置く"}
+  ],
+  "items": [
+    {
+      "id": "winget", "name": "winget(アプリ インストーラー)", "kind": "tool", "stage": "T0", "required": true,
+      "why": "ほかの道具を1行で入れるための入口。Windows 11 には最初から入っている",
+      "free_tier": "無料(Windows 標準)", "minutes": 1,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://apps.microsoft.com/detail/9NBLGGH4NNS1",
+      "stop_at": "無いときは Microsoft Store で「アプリ インストーラー」を更新する。Store のサインインは本人",
+      "detect": {"commands": ["winget"]},
+      "install": {"method": "manual"}
+    },
+    {
+      "id": "chrome", "name": "Google Chrome", "kind": "tool", "stage": "T1", "required": true,
+      "why": "Claude in Chrome(登録の台本を回す道具)が Chrome の拡張のため",
+      "free_tier": "無料", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://www.google.com/chrome/",
+      "stop_at": "初回起動の Google へのサインインは本人",
+      "detect": {"commands": ["chrome"], "paths": ["%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe", "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"]},
+      "install": {"method": "winget", "winget_id": "Google.Chrome"}
+    },
+    {
+      "id": "git", "name": "Git for Windows", "kind": "tool", "stage": "T1", "required": true,
+      "why": "作ったものの履歴を残す。Claude Code も Windows では Git Bash を使う",
+      "free_tier": "無料(オープンソース)", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://git-scm.com/download/win",
+      "stop_at": "なし(winget で入る)",
+      "detect": {"commands": ["git"]},
+      "install": {"method": "winget", "winget_id": "Git.Git"}
+    },
+    {
+      "id": "gh", "name": "GitHub CLI(gh)", "kind": "tool", "stage": "T1", "required": true,
+      "why": "GitHub へのログインとリポジトリ作りをコマンド1行で。パスワードを Git に覚えさせなくてよい",
+      "free_tier": "無料", "minutes": 2,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://cli.github.com/",
+      "stop_at": "なし(ログインは T3 の gh_login)",
+      "detect": {"commands": ["gh"]},
+      "install": {"method": "winget", "winget_id": "GitHub.cli"}
+    },
+    {
+      "id": "uv", "name": "uv(Python の道具)", "kind": "tool", "stage": "T1", "required": true,
+      "why": "Python 本体と部品を速く・ぶつからずに入れる。今の Python の標準の入れ方",
+      "free_tier": "無料(オープンソース)", "minutes": 1,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://docs.astral.sh/uv/",
+      "stop_at": "なし",
+      "detect": {"commands": ["uv"]},
+      "install": {"method": "winget", "winget_id": "astral-sh.uv"}
+    },
+    {
+      "id": "python", "name": "Python 3.12(uv で入れる)", "kind": "tool", "stage": "T1", "required": true,
+      "why": "AI の部品(SDK・データ処理)の多くが Python。Store の偽の python を避けて uv で入れる",
+      "free_tier": "無料", "minutes": 2,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://docs.astral.sh/uv/guides/install-python/",
+      "stop_at": "なし",
+      "detect": {"probe": "uv_python"},
+      "install": {"method": "uv_python", "version": "3.12"},
+      "depends_on": ["uv"]
+    },
+    {
+      "id": "node", "name": "Node.js(LTS)", "kind": "tool", "stage": "T1", "required": true,
+      "why": "Web アプリ(Next.js など)と、npm で配られる道具(Vercel CLI・MCP サーバー)に要る",
+      "free_tier": "無料", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://nodejs.org/",
+      "stop_at": "なし",
+      "detect": {"commands": ["node"]},
+      "install": {"method": "winget", "winget_id": "OpenJS.NodeJS.LTS"}
+    },
+    {
+      "id": "vscode", "name": "Visual Studio Code", "kind": "tool", "stage": "T1", "required": true,
+      "why": "作ったファイルを見て直す画面。Claude Code の拡張もある。Cursor を選ぶならこちらは任意",
+      "free_tier": "無料", "minutes": 4,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://code.visualstudio.com/",
+      "stop_at": "なし",
+      "detect": {"commands": ["code"], "paths": ["%LOCALAPPDATA%\\Programs\\Microsoft VS Code\\Code.exe", "%ProgramFiles%\\Microsoft VS Code\\Code.exe"]},
+      "install": {"method": "winget", "winget_id": "Microsoft.VisualStudioCode"}
+    },
+    {
+      "id": "cursor", "name": "Cursor(AI つきの編集画面)", "kind": "tool", "stage": "T1", "required": false,
+      "why": "VS Code 互換で AI の補完が強い。本人が画面で直したい人なら。無料枠は小さい",
+      "free_tier": "Hobby は無料(回数に上限)。Pro は月 20 米ドル前後〔要確認〕", "minutes": 4,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://cursor.com/",
+      "stop_at": "有料プランの支払い画面の前",
+      "detect": {"commands": ["cursor"], "paths": ["%LOCALAPPDATA%\\Programs\\cursor\\Cursor.exe"]},
+      "install": {"method": "winget", "winget_id": "Anysphere.Cursor"}
+    },
+    {
+      "id": "wt", "name": "Windows Terminal", "kind": "tool", "stage": "T1", "required": true,
+      "why": "Claude Code を使う黒い画面。日本語と色がきれいに出る。Windows 11 には最初から入っていることが多い",
+      "free_tier": "無料", "minutes": 1,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://apps.microsoft.com/detail/9N0DX20HK701",
+      "stop_at": "なし",
+      "detect": {"commands": ["wt"]},
+      "install": {"method": "winget", "winget_id": "Microsoft.WindowsTerminal"}
+    },
+    {
+      "id": "claude_code", "name": "Claude Code", "kind": "tool", "stage": "T1", "required": true,
+      "why": "主役。言葉で頼むと、ファイルを読み書きしてアプリを作る。Claude の Pro 以上で使える",
+      "free_tier": "道具は無料。使うには Claude Pro 以上(claude_account)", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://code.claude.com/docs/en/setup",
+      "stop_at": "なし(ログインは T3 の claude_login)",
+      "detect": {"commands": ["claude"], "paths": ["%USERPROFILE%\\.local\\bin\\claude.exe"]},
+      "install": {"method": "claude_script"},
+      "depends_on": ["git"]
+    },
+    {
+      "id": "claude_desktop", "name": "Claude デスクトップ アプリ", "kind": "tool", "stage": "T1", "required": false,
+      "why": "チャットで相談する用。ブラウザでも同じことができるので任意",
+      "free_tier": "アプリは無料(プランは claude_account)", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://claude.ai/download",
+      "stop_at": "なし",
+      "detect": {"appx": ["Claude"], "paths": ["%LOCALAPPDATA%\\AnthropicClaude\\claude.exe", "%LOCALAPPDATA%\\Programs\\Claude\\Claude.exe"]},
+      "install": {"method": "winget", "winget_id": "Anthropic.Claude"}
+    },
+    {
+      "id": "wsl", "name": "WSL(Windows の中の Linux)", "kind": "tool", "stage": "T1", "required": false,
+      "why": "Linux 前提の道具を動かすとき。最初のアプリには要らない",
+      "free_tier": "無料", "minutes": 20,
+      "needs": {"phone": false, "card": false, "admin": true},
+      "url": "https://learn.microsoft.com/windows/wsl/install",
+      "stop_at": "管理者の許可(UAC)と再起動は本人。当日の午後に回す",
+      "detect": {"probe": "wsl_distro"},
+      "install": {"method": "manual", "command_hint": "管理者の PowerShell で wsl --install → 再起動"}
+    },
+    {
+      "id": "docker", "name": "Docker Desktop", "kind": "tool", "stage": "T1", "required": false,
+      "why": "データベースなどを箱ごと動かすとき。重い(数 GB)ので必要になってから",
+      "free_tier": "従業員 250 人未満かつ売上 1,000 万米ドル未満の会社は無料。超えると有料〔要確認〕", "minutes": 20,
+      "needs": {"phone": false, "card": false, "admin": true},
+      "url": "https://www.docker.com/products/docker-desktop/",
+      "stop_at": "利用規約(Subscription Service Agreement)の同意は本人",
+      "detect": {"commands": ["docker"]},
+      "install": {"method": "winget", "winget_id": "Docker.DockerDesktop"},
+      "depends_on": ["wsl"]
+    },
+    {
+      "id": "ollama", "name": "Ollama(ローカルモデル)", "kind": "tool", "stage": "T1", "required": false,
+      "why": "社外に出せない資料を手元のモデルで扱う。メモリ 16GB 以上が目安",
+      "free_tier": "無料(モデルのダウンロードは数 GB)", "minutes": 10,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://ollama.com/download",
+      "stop_at": "なし(大きいモデルを落とす前に空きを確かめる)",
+      "detect": {"commands": ["ollama"], "paths": ["%LOCALAPPDATA%\\Programs\\Ollama\\ollama.exe"]},
+      "install": {"method": "winget", "winget_id": "Ollama.Ollama"}
+    },
+    {
+      "id": "lmstudio", "name": "LM Studio(ローカルモデル・画面つき)", "kind": "tool", "stage": "T1", "required": false,
+      "why": "Ollama の代わり。画面でモデルを選べるので、コマンドが苦手なら",
+      "free_tier": "無料(業務利用の条件は画面で確認)〔要確認〕", "minutes": 10,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://lmstudio.ai/",
+      "stop_at": "なし",
+      "detect": {"commands": ["lms"], "paths": ["%LOCALAPPDATA%\\Programs\\LM Studio\\LM Studio.exe", "%USERPROFILE%\\.lmstudio"]},
+      "install": {"method": "winget", "winget_id": "ElementLabs.LMStudio"}
+    },
+    {
+      "id": "vercel_cli", "name": "Vercel CLI", "kind": "tool", "stage": "T1", "required": false,
+      "why": "作った Web アプリを手元から公開する。GitHub 連携だけで足りるなら要らない",
+      "free_tier": "無料", "minutes": 2,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://vercel.com/docs/cli",
+      "stop_at": "なし",
+      "detect": {"commands": ["vercel"]},
+      "install": {"method": "npm_global", "package": "vercel"},
+      "depends_on": ["node"]
+    },
+    {
+      "id": "hf_cli", "name": "Hugging Face CLI(hf)", "kind": "tool", "stage": "T1", "required": false,
+      "why": "モデルやデータを落とす・トークンを保存する",
+      "free_tier": "無料", "minutes": 1,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://huggingface.co/docs/huggingface_hub/guides/cli",
+      "stop_at": "なし",
+      "detect": {"commands": ["hf", "huggingface-cli"]},
+      "install": {"method": "uv_tool", "package": "huggingface_hub[cli]"},
+      "depends_on": ["uv"]
+    },
+    {
+      "id": "kaggle_cli", "name": "Kaggle CLI", "kind": "tool", "stage": "T1", "required": false,
+      "why": "Kaggle のデータとノートブックを手元から扱う",
+      "free_tier": "無料", "minutes": 1,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://github.com/Kaggle/kaggle-api",
+      "stop_at": "なし",
+      "detect": {"commands": ["kaggle"]},
+      "install": {"method": "uv_tool", "package": "kaggle"},
+      "depends_on": ["uv"]
+    },
+
+    {
+      "id": "google_account", "name": "Google アカウント", "kind": "account", "stage": "T2", "required": true,
+      "why": "AI Studio・Colab・Kaggle の入口。たいてい既にある",
+      "free_tier": "無料", "minutes": 5,
+      "needs": {"phone": true, "card": false, "admin": false},
+      "url": "https://accounts.google.com/signup",
+      "stop_at": "既にあるなら作らない。作るときも、電話番号の入力と「同意する」の前で止める",
+      "detect": {"probe": "unknown_local"}
+    },
+    {
+      "id": "authenticator", "name": "スマホの認証アプリ(2段階認証)", "kind": "account", "stage": "T2", "required": true,
+      "why": "GitHub は2段階認証が要る。Google Authenticator か Microsoft Authenticator を本人のスマホに",
+      "free_tier": "無料", "minutes": 5,
+      "needs": {"phone": true, "card": false, "admin": false},
+      "url": "https://docs.github.com/authentication/securing-your-account-with-two-factor-authentication-2fa",
+      "stop_at": "QR の読み取りと6桁の入力は本人。回復コードは本人が紙かパスワード管理に保存",
+      "detect": {"probe": "unknown_local"}
+    },
+    {
+      "id": "github_account", "name": "GitHub", "kind": "account", "stage": "T2", "required": true,
+      "why": "作ったものの置き場。Vercel・Claude Code の連携の土台",
+      "free_tier": "Free で private リポジトリも無制限", "minutes": 15,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://github.com/signup",
+      "stop_at": "メールの入力まで。パスワード・ユーザー名の確定・パズル(本人確認)・「Create account」・メールの確認コードは本人",
+      "detect": {"probe": "gh_auth"},
+      "after": "gh_login"
+    },
+    {
+      "id": "claude_account", "name": "Claude(Pro 以上)", "kind": "account", "stage": "T2", "required": true,
+      "why": "Claude Code を使うのに Pro 以上が要る。Max は枠が大きい",
+      "free_tier": "Free はチャットだけ。Pro は月 20 米ドル前後・Max は月 100 米ドルから〔要確認〕", "minutes": 10,
+      "needs": {"phone": true, "card": true, "admin": false},
+      "url": "https://claude.ai/login",
+      "stop_at": "メールの入力まで。メールのリンク・電話の確認コード・プランの選択と支払い(カード番号)は本人。Claude は押さない",
+      "detect": {"probe": "claude_auth"},
+      "after": "claude_login"
+    },
+    {
+      "id": "gemini_api", "name": "Google AI Studio(Gemini API キー)", "kind": "account", "stage": "T2", "required": true,
+      "why": "無料枠のある API。アプリから AI を呼ぶ練習に最適",
+      "free_tier": "無料枠あり(回数の上限つき)。無料枠の入力は Google の改善に使われることがある→社外秘は送らない〔要確認〕", "minutes": 5,
+      "needs": {"phone": false, "card": false, "admin": false, "google_account": true},
+      "url": "https://aistudio.google.com/apikey",
+      "stop_at": "利用規約の同意と「API キーを作成」は本人。キーが画面に出たら Claude は画面を読まない。本人が pc_ai_env.ps1 で入れる",
+      "detect": {"env": ["GEMINI_API_KEY", "GOOGLE_API_KEY"]},
+      "env_vars": ["GEMINI_API_KEY"],
+      "depends_on": ["google_account"]
+    },
+    {
+      "id": "openai_api", "name": "OpenAI API", "kind": "account", "stage": "T2", "required": false,
+      "why": "GPT を API で使うとき。前払い(クレジット)なので、要るまで後回しでよい",
+      "free_tier": "無料枠なし。前払い 5 米ドルから〔要確認〕", "minutes": 10,
+      "needs": {"phone": true, "card": true, "admin": false},
+      "url": "https://platform.openai.com/signup",
+      "stop_at": "メールの入力まで。電話の確認・支払い・利用上限の設定・キーの作成は本人",
+      "detect": {"env": ["OPENAI_API_KEY"]},
+      "env_vars": ["OPENAI_API_KEY"]
+    },
+    {
+      "id": "huggingface", "name": "Hugging Face(トークン)", "kind": "account", "stage": "T2", "required": true,
+      "why": "公開モデルとデータの倉庫。落とすときにトークンが要るものがある",
+      "free_tier": "無料。トークンは Read(読むだけ)で足りる", "minutes": 8,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://huggingface.co/join",
+      "stop_at": "メールの入力まで。パスワード・メールの確認・「Create token」は本人。トークンが出たら Claude は画面を読まない",
+      "detect": {"env": ["HF_TOKEN"], "files": ["%USERPROFILE%\\.cache\\huggingface\\token"]},
+      "env_vars": ["HF_TOKEN"]
+    },
+    {
+      "id": "vercel", "name": "Vercel(GitHub でログイン)", "kind": "account", "stage": "T2", "required": true,
+      "why": "GitHub に置いた Web アプリを、押すだけで公開する",
+      "free_tier": "Hobby は無料だが個人の非商用だけ。会社の仕事で使うなら Pro(1人 月 20 米ドル前後)〔要確認〕", "minutes": 5,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://vercel.com/signup",
+      "stop_at": "「Continue with GitHub」を押すと規約に同意したことになるので、押すのは本人。その後の GitHub の許可(Authorize)も本人。Hobby/Pro は本人が決める",
+      "detect": {"files": ["%APPDATA%\\com.vercel.cli\\Data\\auth.json", "%APPDATA%\\com.vercel.cli\\auth.json", "%USERPROFILE%\\.local\\share\\com.vercel.cli\\auth.json"]},
+      "depends_on": ["github_account"]
+    },
+    {
+      "id": "kaggle", "name": "Kaggle(電話認証で無料 GPU)", "kind": "account", "stage": "T2", "required": true,
+      "why": "電話の確認をすると、ノートブックで GPU を週 30 時間ほど無料で使える〔要確認〕",
+      "free_tier": "無料", "minutes": 10,
+      "needs": {"phone": true, "card": false, "admin": false, "google_account": true},
+      "url": "https://www.kaggle.com/account/login?phase=startRegisterTab",
+      "stop_at": "「Register with Google」(Google の情報を使う許可になる)・規約の同意・電話番号と確認コードは本人",
+      "detect": {"env": ["KAGGLE_API_TOKEN", "KAGGLE_KEY"], "files": ["%USERPROFILE%\\.kaggle\\kaggle.json", "%USERPROFILE%\\.kaggle\\access_token"]},
+      "depends_on": ["google_account"]
+    },
+    {
+      "id": "colab", "name": "Google Colab", "kind": "account", "stage": "T2", "required": true,
+      "why": "ブラウザだけで Python と GPU を試せる。入れるものはない",
+      "free_tier": "無料(GPU は空き次第・長時間は切れる)。Pro は有料", "minutes": 2,
+      "needs": {"phone": false, "card": false, "admin": false, "google_account": true},
+      "url": "https://colab.research.google.com/",
+      "stop_at": "Google へのサインインは本人。有料プランの画面には進まない",
+      "detect": {"probe": "unknown_local"},
+      "depends_on": ["google_account"]
+    },
+    {
+      "id": "miro", "name": "Miro(Developer・API トークン)", "kind": "account", "stage": "T2", "required": true,
+      "why": "考えを図にする白板。API トークンがあると、AI が付箋や図を置ける",
+      "free_tier": "Free は編集できるボード 3 枚まで。Developer チームは無料〔要確認〕", "minutes": 15,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://miro.com/signup/",
+      "stop_at": "メールの入力まで。規約の同意・メールの確認は本人。Developer のアプリ作成画面では「Install app and get OAuth token」の前で止める",
+      "detect": {"env": ["MIRO_ACCESS_TOKEN"]},
+      "env_vars": ["MIRO_ACCESS_TOKEN"]
+    },
+    {
+      "id": "notion", "name": "Notion", "kind": "account", "stage": "T2", "required": false,
+      "why": "メモと手順の置き場。公式の MCP なら、トークンを作らずにログインだけで Claude からつなげる",
+      "free_tier": "Free あり(1人なら足りる)", "minutes": 5,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://www.notion.so/signup",
+      "stop_at": "メールの入力まで。メールの確認コード・規約は本人。インテグレーションのトークンは作らない(要るときは本人)",
+      "detect": {"env": ["NOTION_TOKEN"]},
+      "env_vars": ["NOTION_TOKEN"]
+    },
+
+    {
+      "id": "git_identity", "name": "Git の名前とメール", "kind": "setting", "stage": "T3", "required": true,
+      "why": "履歴に残る名前。GitHub の非公開メール(noreply)を使うと、本物のメールが外に出ない",
+      "free_tier": "-", "minutes": 2,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://docs.github.com/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address",
+      "stop_at": "名前とメールは本人が打つ(git config --global user.name / user.email)",
+      "detect": {"probe": "git_identity"},
+      "depends_on": ["git"]
+    },
+    {
+      "id": "gh_login", "name": "gh auth login", "kind": "setting", "stage": "T3", "required": true,
+      "why": "これで git も GitHub に入れるようになる(パスワード不要)",
+      "free_tier": "-", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://cli.github.com/manual/gh_auth_login",
+      "stop_at": "ブラウザに出る8桁のコードの入力と「Authorize」は本人",
+      "detect": {"probe": "gh_auth"},
+      "depends_on": ["gh", "github_account"]
+    },
+    {
+      "id": "claude_login", "name": "Claude Code のログイン", "kind": "setting", "stage": "T3", "required": true,
+      "why": "サブスク(Pro 以上)で動かす。API キーは使わない",
+      "free_tier": "-", "minutes": 3,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://code.claude.com/docs/en/setup",
+      "stop_at": "ブラウザの「承認」は本人。ANTHROPIC_API_KEY は入れない(入れると従量課金に切り替わる)",
+      "detect": {"probe": "claude_auth"},
+      "depends_on": ["claude_code", "claude_account"]
+    },
+    {
+      "id": "env_keys", "name": "キーを環境変数に(本人が入力)", "kind": "setting", "stage": "T3", "required": true,
+      "why": "アプリがキーを読めるようにする。コードやファイルにキーを書かない",
+      "free_tier": "-", "minutes": 5,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://learn.microsoft.com/dotnet/api/system.environment.setenvironmentvariable",
+      "stop_at": "キーの貼り付けは本人(pc_ai_env.ps1。画面に出ない入力)。Claude は値を見ない・打たない",
+      "detect": {"probe": "env_keys"}
+    },
+    {
+      "id": "spend_limits", "name": "API の使いすぎ防止(上限)", "kind": "setting", "stage": "T3", "required": true,
+      "why": "キーが漏れても・使いすぎても、請求が上限で止まるようにする。キーより先に決める",
+      "free_tier": "-", "minutes": 5,
+      "needs": {"phone": false, "card": false, "admin": false},
+      "url": "https://platform.openai.com/settings/organization/limits",
+      "stop_at": "上限の金額は本人が決めて入れる。無料枠だけのサービスは不要",
+      "detect": {"probe": "unknown_local"}
+    }
+  ],
+  "env_rules": {
+    "allowed_names": ["GEMINI_API_KEY", "OPENAI_API_KEY", "HF_TOKEN", "MIRO_ACCESS_TOKEN", "NOTION_TOKEN", "KAGGLE_API_TOKEN"],
+    "never_set": ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
+    "where": [
+      "既定: ユーザー環境変数(pc_ai_env.ps1 が画面に出ない入力で入れる)。新しく開いた画面から効く",
+      "プロジェクトごとに分けたいときは、そのフォルダの .env(.gitignore に .env を必ず入れる)",
+      "値をログ・画面・チャット・スクリーンショット・ファイル(.env 以外)に残さない",
+      "ANTHROPIC_API_KEY は入れない。Claude Code がサブスクではなく従量課金で動いてしまう"
+    ]
+  }
+}

@@ -36,6 +36,9 @@ DEFAULT_ROLE_MODELS = {
     "profiler": "sonnet", "relation": "sonnet", "synthesizer": "opus", "domain_critic": "sonnet",
     "chunk_planner": "opus", "question_writer": "sonnet", "question_solver": "haiku", "answerer": "haiku",
     "judge": "sonnet", "improver": "sonnet", "doctor": "opus", "auditor": "opus",
+    # PC の KB(docs/PC_KB_DESIGN.md)
+    "pc_card": "sonnet", "pc_core": "sonnet", "pc_voice": "sonnet", "pc_index": "sonnet",
+    "pc_questions": "sonnet", "pc_eval": "haiku",
 }
 
 # 古い名前 → 今の名前（別名として受ける）
@@ -134,7 +137,9 @@ def _json_ok(obj, required) -> bool:
 
 # ---------------------------------------------------------------- 本体
 class LLMPool:
-    def __init__(self, cfg: dict | None = None, ledger_path=None, exe=None, sleep=time.sleep, clock=time.time):
+    def __init__(self, cfg: dict | None = None, ledger_path=None, exe=None, sleep=time.sleep, clock=time.time,
+                 tmp_dir=None):
+        self.tmp_dir = str(tmp_dir) if tmp_dir else None   # 指示書の一時ファイルの置き場(pc は作業フォルダの中)
         cfg = cfg or {}
         c = dict(DEFAULT_LLM_CFG)
         c.update(cfg["llm"] if isinstance(cfg.get("llm"), dict) else cfg)
@@ -211,7 +216,8 @@ class LLMPool:
     def _once(self, model, system, prompt, tools_args, cwd, timeout) -> dict:
         env = self._checked_env()
         self._throttle()
-        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8", newline="\n") as f:
+        with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8", newline="\n",
+                                         dir=self.tmp_dir) as f:
             f.write(system)
             sysfile = f.name
         t0 = time.time()

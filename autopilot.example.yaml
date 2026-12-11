@@ -19,6 +19,13 @@ models:                        # 役 → モデル。claude --model に渡す名
   improver: sonnet
   doctor: opus
   auditor: opus
+  # PC を読んで KB を作る(ap pc-*・docs/PC_KB_DESIGN.md)。設定は作業フォルダの pc-kb.yaml
+  pc_card: sonnet
+  pc_core: sonnet
+  pc_voice: sonnet
+  pc_index: sonnet
+  pc_questions: sonnet
+  pc_eval: haiku
 
 questions:
   dev: 60

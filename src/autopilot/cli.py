@@ -226,10 +226,35 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("quickstart", "ask", "report"):
         q = sub.add_parser(name)
         q.add_argument("rest", nargs=argparse.REMAINDER)
+    pc_help = {"pc-scan": "PC を読むだけで目録・下見を作る(LLM なし)", "pc-build": "同意 2 の後、カード・芯・評価",
+               "pc-ask": "PC の KB に質問する", "pc-verify": "PC のファイルが変わっていないかを確かめる",
+               "pc-clean": "作業フォルダを消すかを聞く"}
+    for name, h in pc_help.items():
+        q = sub.add_parser(name, help=h, add_help=False)
+        q.add_argument("rest", nargs=argparse.REMAINDER)
     return ap
 
 
-def main(argv=None, *, llm_factory=None) -> int:
+def _split_pc(argv: list[str]):
+    """pc-* のコマンドは、その後ろを丸ごと cli_pc に渡す(REMAINDER は先頭の --xxx を拾えないため)。"""
+    from autopilot.cli_pc import PC_CMDS
+    for i, a in enumerate(argv):
+        if a in PC_CMDS:
+            head = argparse.ArgumentParser(prog="ap", add_help=False)
+            head.add_argument("--root", default=".")
+            h, unknown = head.parse_known_args(argv[:i])
+            if unknown:
+                return None
+            return a, argv[i + 1:], h.root
+    return None
+
+
+def main(argv=None, *, llm_factory=None, pc_llm_factory=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    pc = _split_pc(argv)
+    if pc:   # PC の KB(docs/PC_KB_DESIGN.md)。作業フォルダは --root(既定は LOCALAPPDATA)
+        from autopilot import cli_pc
+        return cli_pc.main(pc[0], pc[1], pc[2], llm_factory=pc_llm_factory)
     args = build_parser().parse_args(argv)
     paths = Paths(args.root)
     llm_factory = llm_factory or _default_llm
