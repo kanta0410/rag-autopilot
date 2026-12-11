@@ -187,6 +187,11 @@ PC を閉じても、電源が落ちても、`resume` で続きから行けま�
 
 `domain/*.yaml`・`eval/questions.user.jsonl`・`.autopilot/reports/`・ホームの下の保管庫。DB は資料から作り直せます。
 
+## 別の使い方: Auto PC Setup(PC の AI 環境を1日で作る)
+
+Windows PC に、AI でアプリを作る道具(git・gh・uv・Node.js・VS Code・Claude Code など)とアカウントをそろえる道具も入っています。
+点検は `powershell -ExecutionPolicy Bypass -File scripts\pc_ai_doctor.ps1`(既定は何も変えない)。使い方・当日の流れ・止まる場所は `docs/AUTO_PC_SETUP.md`。
+
 ## しくみを読む
 
 - 全体の設計: [`docs/DESIGN.md`](docs/DESIGN.md)
