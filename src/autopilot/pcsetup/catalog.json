@@ -123,7 +123,7 @@
       "why": "主役。言葉で頼むと、ファイルを読み書きしてアプリを作る。Claude の Pro 以上で使える",
       "free_tier": "道具は無料。使うには Claude Pro 以上(claude_account)", "minutes": 3,
       "needs": {"phone": false, "card": false, "admin": false},
-      "url": "https://docs.claude.com/en/docs/claude-code/setup",
+      "url": "https://code.claude.com/docs/en/setup",
       "stop_at": "なし(ログインは T3 の claude_login)",
       "detect": {"commands": ["claude"], "paths": ["%USERPROFILE%\\.local\\bin\\claude.exe"]},
       "install": {"method": "claude_script"},
@@ -359,7 +359,7 @@
       "why": "サブスク(Pro 以上)で動かす。API キーは使わない",
       "free_tier": "-", "minutes": 3,
       "needs": {"phone": false, "card": false, "admin": false},
-      "url": "https://docs.claude.com/en/docs/claude-code/setup",
+      "url": "https://code.claude.com/docs/en/setup",
       "stop_at": "ブラウザの「承認」は本人。ANTHROPIC_API_KEY は入れない(入れると従量課金に切り替わる)",
       "detect": {"probe": "claude_auth"},
       "depends_on": ["claude_code", "claude_account"]

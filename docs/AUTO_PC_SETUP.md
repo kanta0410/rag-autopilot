@@ -21,30 +21,38 @@
 
 ## 2. ファイル
 
-| ファイル | 役 |
-|---|---|
-| `src\autopilot\pcsetup\catalog.json` | カタログ。項目ごとに なぜ要るか・無料枠・所要分・前提(電話/カード/管理者)・URL・止める所・見分け方・入れ方 |
-| `scripts\pc_ai_doctor.ps1` | 点検(T0/T4)と道具入れ(T1)。既定は dry-run。`-Apply` で入れる |
-| `scripts\pc_ai_env.ps1` | キーを本人が入れる(画面に出ない入力・ユーザー環境変数)。`-List` は ある/無い だけ |
-| `docs\AUTO_PC_SETUP_CHROME.md` | Claude in Chrome に渡す登録の台本 |
-| `src\autopilot\pcsetup\` | カタログの検査(`check`)と、doctor の JSON から段ごとの表(`report`) |
+| ファイル | 役 | 変えるか |
+|---|---|---|
+| `START.md` | 客の PC で上から順にコピペする1枚 | — |
+| `scripts\pc_ai_run.ps1` | 入口。見る → 点検 →(`-Apply` で はい の後)控え → 作業場 → 道具 → もう一度点検 | `-Apply` のときだけ |
+| `scripts\pc_ai_inspect.ps1` | RAM・CPU・GPU・空き・大きいフォルダ・常駐・節約の候補(表示だけ)・組めるパイプライン | 変えない |
+| `scripts\pc_ai_doctor.ps1` | 点検(T0/T4)と道具入れ(T1)。既定は dry-run。`-Apply` で入れる | `-Apply` のときだけ |
+| `scripts\pc_ai_backup.ps1` / `pc_ai_restore.ps1` | 変える前の控え(環境変数・PATH・git と Claude の設定)と戻し | 控えは作業場の中だけ |
+| `scripts\pc_ai_workspace.ps1` | 作業場 `C:\work\ai-setup` と、Claude Code の決まり(`.claude\settings.json`)を置く | 作業場の中だけ・上書きしない |
+| `scripts\pc_ai_env.ps1` | キーを本人が入れる(画面に出ない入力・ユーザー環境変数)。`-List` は ある/無い だけ | ユーザー環境変数1つ |
+| `scripts\pc_ai_pack.ps1` | 作る人の PC で、USB に入れる `ai-setup-kit.zip` を許可リストだけで作る | 出力先だけ |
+| `templates\ai-setup\` | 作業場のひな形(CLAUDE.md・deny の settings.json・.gitignore) | — |
+| `src\autopilot\pcsetup\catalog.json` | カタログ。項目ごとに なぜ要るか・無料枠・所要分・前提・URL・止める所・見分け方・入れ方 | — |
+| `docs\CLAUDE_CODE_INSTALL.md` / `docs\PC_CHECK.md` | Claude Code だけ入れる手順 / PC を見る1行コマンド | — |
+| `docs\AUTO_PC_SETUP_CHROME.md` | Claude in Chrome に渡す登録の台本 | — |
 
-## 3. 持っていき方(相手の PC には git も無い)
+## 3. 持っていき方と行動範囲
 
-USB か zip で、次の4つを同じフォルダ(例 `C:\work\auto-pc-setup`)に入れる。doctor と env は、隣の `catalog.json` を自分で探す。
+**取り方は USB の zip が第一。** このリポジトリは私有なので、客の PC で GitHub にログインしない。
 
-```
-scripts\pc_ai_doctor.ps1
-scripts\pc_ai_env.ps1
-src\autopilot\pcsetup\catalog.json
-docs\AUTO_PC_SETUP_CHROME.md
-```
+1. 前の晩、作る人の PC で: `powershell -ExecutionPolicy Bypass -File scripts\pc_ai_pack.ps1 -OutDir <USB か Drive のフォルダ> -ForbidWords <客先の名前>`(許可リストの 16 ファイル + VERSION.txt だけ。メール・キーの形・禁止語があれば作らない)
+2. 当日: `START.md` の順に。zip は `C:\work\ai-setup\kit` に取り出す。
 
-```powershell
-cd C:\work\auto-pc-setup
-Get-ChildItem | Unblock-File            # ネットから来た印を外す(zip のとき)
-powershell -ExecutionPolicy Bypass -File .\pc_ai_doctor.ps1
-```
+| 書く場所 | 何を | いつ |
+|---|---|---|
+| `C:\work\ai-setup\kit\` | 道具一式(zip の中身) | START の 1 |
+| `C:\work\ai-setup\_backup\<日時>\` | 控え(値の無い秘密の名前・PATH・設定の写し・アプリの一覧・RESTORE.md) | `-Apply` の はい の後 |
+| `C:\work\ai-setup\`(projects・logs・state・CLAUDE.md・.claude\settings.json・.gitignore) | 作業場 | 同上・あるものは上書きしない |
+| winget・uv・npm・Claude の標準の場所(`%LOCALAPPDATA%\Programs` など)とユーザーの PATH | 道具 | 同上 |
+| ユーザー環境変数 | キー(本人が `pc_ai_env.ps1` で1つずつ) | 本人が打ったときだけ |
+| 書かない | Windows の設定・レジストリ(道具の入れ方が書く分を除く)・ほかのフォルダ・何かを消す | — |
+
+サンドボックスについて(2026-12-11 に公式で確かめた): Claude Code のサンドボックスは macOS・Linux・WSL2 だけで、Windows のままでは効かない。Windows Sandbox は Pro・Enterprise・Education だけで Home では使えない。だから守りは「作業場を1つに決める + `.claude\settings.json` の deny + 毎回聞くモード + bypass 禁止 + 変える前の控え」にした。シェルのコマンドの書き込みは、作業場の外でも OS では止まらない(deny は文字で見るだけ)。
 
 ## 4. 当日の流れと時間〔推定・未測定〕
 
@@ -83,6 +91,10 @@ powershell -ExecutionPolicy Bypass -File .\pc_ai_doctor.ps1
 ## 7. コマンド
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File scripts\pc_ai_run.ps1                       # 通しで見る(何も変えない)
+powershell -ExecutionPolicy Bypass -File scripts\pc_ai_run.ps1 -Apply                # はい → 控え → 作業場 → 道具
+powershell -ExecutionPolicy Bypass -File scripts\pc_ai_inspect.ps1 -NoScan           # PC を見るだけ(数秒)
+powershell -ExecutionPolicy Bypass -File scripts\pc_ai_restore.ps1 -From C:\work\ai-setup\_backup\<日時>   # 戻す計画(-Apply で戻す)
 powershell -ExecutionPolicy Bypass -File scripts\pc_ai_doctor.ps1                    # 点検と計画(何も変えない)
 powershell -ExecutionPolicy Bypass -File scripts\pc_ai_doctor.ps1 -IncludeOptional   # 任意のものも並べる
 powershell -ExecutionPolicy Bypass -File scripts\pc_ai_doctor.ps1 -Apply              # 計画 → はい → 入れる

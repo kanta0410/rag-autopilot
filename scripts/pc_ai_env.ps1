@@ -52,7 +52,7 @@ if ($allowed -notcontains $Name) {
 }
 if (Test-Set $Name) {
     $a = Read-Host "$Name はもう入っています。置き換えますか? (はい/いいえ)"
-    if ($a.Trim() -ne 'はい') { Write-Host '止めました。変えていません。'; exit 1 }
+    if ($null -eq $a -or $a.Trim() -ne 'はい') { Write-Host '止めました。変えていません。'; exit 1 }
 }
 
 Write-Host "$Name の値を貼り付けて Enter(画面には出ません。Claude は見ません)。"

@@ -18,10 +18,13 @@ param(
     [switch]$Json,
     [string]$Catalog = '',
     [string]$StateDir = '',
-    [string]$WingetCommand = 'winget'    # 試験用: winget の名前を差し替える
+    [string]$WingetCommand = 'winget',   # 試験用: winget の名前を差し替える
+    [switch]$Yes                         # pc_ai_run.ps1 が自分の「はい」の後に渡す。手で使うときも計画を見てから
 )
 $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+# -File で「-Only a,b」と渡すと1つの文字列 "a,b" になるので、ここで分ける
+$Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 if (-not $Catalog) {
     $cands = @((Join-Path $PSScriptRoot '..\src\autopilot\pcsetup\catalog.json'), (Join-Path $PSScriptRoot 'catalog.json'))
@@ -186,9 +189,19 @@ if (-not $Apply) {
 
 # ---- T1 道具を入れる(同意の後だけ) ----
 Write-Host ''
+# winget が無いのに winget の計画があるときは、途中まで入って止まるのを避けて、先に止める
+if (@($plan | Where-Object { $_.method -eq 'winget' }).Count -and -not (Get-Command $WingetCommand -ErrorAction SilentlyContinue)) {
+    Write-Host 'winget が見つかりません。Microsoft Store で「アプリ インストーラー」を更新してから、もう一度。何も入れていません。'
+    exit 4
+}
+$elevated = $false
+try { $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { }
+if ($elevated) { Write-Host '注意: 管理者として開いています。道具が「この PC の全員」向けに入ります。ふだんの画面で回すのがおすすめです。' }
 Write-Host '上の計画で入れます。winget のパッケージの使用許諾への同意を含みます。管理者の許可(UAC)が出たら本人が押します。'
-$a = Read-Host '入れてよいですか? (はい/いいえ)'
-if ($a.Trim() -ne 'はい') { Write-Host '止めました。何も入れていません。'; exit 1 }
+if (-not $Yes) {
+    $a = Read-Host '入れてよいですか? (はい/いいえ)'
+    if ($null -eq $a -or $a.Trim() -ne 'はい') { Write-Host '止めました。何も入れていません。'; exit 1 }
+}
 
 # 入れる道具(子のプロセス)には、_API_KEY で終わる環境変数を渡さない(値は読まない)
 foreach ($k in @(Get-ChildItem Env: | Where-Object { $_.Name.ToUpper().EndsWith('_API_KEY') } | ForEach-Object { $_.Name })) {
@@ -218,12 +231,33 @@ foreach ($p in $plan) {
     Write-Host ("[{0}/{1}] {2}" -f $n, $plan.Count, $p.id)
     switch ($p.method) {
         'winget' { & $WingetCommand install --id ($cat.items | Where-Object { $_.id -eq $p.id }).install.winget_id -e --source winget --accept-package-agreements --accept-source-agreements; $code = $LASTEXITCODE }
-        'claude_script' { try { Invoke-RestMethod https://claude.ai/install.ps1 | Invoke-Expression; $code = 0 } catch { $code = 1 } }
+        'claude_script' {
+            # 公式の入れ方(https://code.claude.com/docs/en/setup)。別の PowerShell で回す(中で exit しても doctor が止まらない)
+            $psExe = (Get-Process -Id $PID).Path
+            & $psExe -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex'
+            $code = 1
+            $bin = Join-Path $env:USERPROFILE '.local\bin'
+            if (Test-Path -LiteralPath (Join-Path $bin 'claude.exe')) {
+                $code = 0
+                # 公式の置き場がユーザーの PATH に無ければ足す(変える前の PATH は pc_ai_backup.ps1 が控えている)
+                $up = [string][Environment]::GetEnvironmentVariable('Path', 'User')
+                if (-not (@($up -split ';' | ForEach-Object { $_.TrimEnd('\') }) -contains $bin)) {
+                    [Environment]::SetEnvironmentVariable('Path', ($up.TrimEnd(';') + ';' + $bin).TrimStart(';'), 'User')
+                    Write-Host "  ユーザーの PATH に $bin を足しました"
+                }
+            } elseif (Get-Command claude -ErrorAction SilentlyContinue) { $code = 0 }
+        }
         default {
             $parts = $p.command -split ' '
             $exe = $parts[0]; $rest = @($parts | Select-Object -Skip 1 | ForEach-Object { $_.Trim('"') })
             & $exe @rest; $code = $LASTEXITCODE
         }
+    }
+    if ($code -ne 0) {
+        # winget は「もう入っている」「再起動で仕上がる」でも 0 以外を返す。入ったかどうかは、もう一度見て決める
+        Update-PathFromRegistry
+        $item = $cat.items | Where-Object { $_.id -eq $p.id } | Select-Object -First 1
+        if ($item -and (Get-Status $item) -eq 'ok') { Write-Host "  終了コード $code でしたが、入っているのを確かめました"; $code = 0 }
     }
     $ok = ($code -eq 0)
     if (-not $ok) { $fail++; Write-Host "  失敗(終了コード $code)。もう一度 -Apply で、ここから続きます。" }

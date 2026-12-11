@@ -1,5 +1,7 @@
 # rag-autopilot
 
+> **PC と AI 環境のセットアップ(Auto PC Setup)は [START.md](START.md) から。** 上から順にコピペするだけ。全体は [docs/AUTO_PC_SETUP.md](docs/AUTO_PC_SETUP.md)。
+
 自分の資料（PDF・Markdown・テキスト）を入れると、RAG が自動でできます。
 要るのは Claude のサブスク 1つ（Claude Code の `claude` コマンド）だけ。**API キーは使いません。**
 
