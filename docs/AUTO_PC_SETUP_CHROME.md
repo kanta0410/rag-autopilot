@@ -70,13 +70,13 @@ Claude in Chrome は本人の Claude(有料プラン)で動くため、`claude_a
 ### `vercel` Vercel(GitHub でログイン)
 - 開く: https://vercel.com/signup
 - 進める: プランの説明(Hobby=個人の非商用・Pro=仕事)を本人に読み上げる。「Continue with GitHub」を指す。
-- **止める**: プランの選択・「Continue with GitHub」の後の GitHub の「Authorize」。
+- **止める**: 「Continue with GitHub」そのもの(2026-12-11〔実測〕: 登録ページにプランの選択は無く、続けると規約に同意したことになる)・その後の GitHub の「Authorize」。
 - 伝えること: 会社の仕事で公開するなら Hobby の条件に合わない〔要確認〕。決めるのは本人。
 
 ### `kaggle` Kaggle(電話認証で無料 GPU)
 - 開く: https://www.kaggle.com/account/login?phase=startRegisterTab
-- 進める: 「Register with Google」を指す。
-- **止める**: Google の許可・規約の同意・ユーザー名の確定。
+- 進める: 「Register with Google」と「Register with Email」を指す(2026-12-11〔実測〕: 先にクッキーの帯「OK, Got it」が出る。押すのは本人)。
+- **止める**: 「Register with Google」(Google のアカウントの情報を使う許可になる)・規約の同意・ユーザー名の確定。
 - 本人の後: https://www.kaggle.com/settings を開き、Phone verification の場所を見せる。**止める**: 電話番号・確認コード(本人)。
 - API を使うなら、同じ設定画面の API の欄で本人がトークンを作る(Claude は見ない)。
 
@@ -89,7 +89,7 @@ Claude in Chrome は本人の Claude(有料プラン)で動くため、`claude_a
 ### `miro` Miro(Developer・API トークン)
 - 開く: https://miro.com/signup/
 - 進める: メール欄に、本人が言ったメールを入れる。
-- **止める**: 規約の同意・「Sign up」・メールの確認コード。
+- **止める**: 「キャンバスを開く」(2026-12-11〔実測〕: パスワードは無く、ログインのリンクがメールで届く。押すと規約に同意したことになる)・メールのリンク。
 - 本人の後: https://developers.miro.com/ を開き、「Build an app」→ Developer チームの作成画面まで。**止める**: チームの作成・アプリの作成・「Install app and get OAuth token」(トークンは本人。Claude は見ない)。
 - 本人が `scripts\pc_ai_env.ps1 -Name MIRO_ACCESS_TOKEN` で入れる。
 
