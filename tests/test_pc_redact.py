@@ -179,3 +179,62 @@ def test_weakness_names_are_not_redacted():
     text = "担当は山田太郎さん、株式会社サンプル商事の営業です。"
     out, counts = redact(text)
     assert out == text and not any(counts.values())
+
+
+# ---- 監査の残り: 伏せの穴(郵便番号・電話・住所)。値はすべて作りもの
+HOLES_PHONE = [
+    ("番号 1 090-1234-5678 まで", "1234-5678"),
+    ("2026 052-123-4567", "123-4567"),
+    ("TEL 090.1234.5678", "1234.5678"),
+    ("携帯 090 - 1234 - 5678", "5678"),
+    ("電話 03(1234)5678", "5678"),
+    ("電話 ０３（１２３４）５６７８", "5678"),
+    ("携帯　090　1234　5678", "5678"),
+    ("TEL +81 (0)3-1234-5678", "5678"),
+    ("TEL ＋81-90-1234-5678", "5678"),
+]
+HOLES_POSTAL = [
+    ("〒4600001", "4600001"),
+    ("〒 460 0001", "0001"),
+    ("郵便番号: 4600001", "4600001"),
+    ("〒460 - 0001", "0001"),
+]
+HOLES_ADDRESS = [
+    ("住所は愛知県名古屋市中区栄3丁目15-33です", "15-33"),
+    ("東京都港区芝公園4丁目2番8号", "8号"),
+    ("愛知県名古屋市中区栄1番地の2", "の2"),
+    ("愛知県名古屋市中区栄三丁目十五番三十三号", "三十三"),
+    ("名古屋市中区栄3-15-33に集合", "15-33"),
+    ("横浜市西区みなとみらい2-2-1", "2-2-1"),
+    ("港区芝公園4-2-8", "4-2-8"),
+    ("渋谷区神南1丁目2番3号", "神南1"),
+    ("愛知郡東郷町春木1番地", "春木1"),
+]
+
+
+@pytest.mark.parametrize("text,leak", HOLES_PHONE)
+def test_hole_phone(text, leak):
+    out, counts = redact(text)
+    assert leak not in out and counts["電話"] == 1, out
+
+
+@pytest.mark.parametrize("text,leak", HOLES_POSTAL)
+def test_hole_postal(text, leak):
+    out, counts = redact(text)
+    assert leak not in out and counts["郵便番号"] == 1, out
+
+
+@pytest.mark.parametrize("text,leak", HOLES_ADDRESS)
+def test_hole_address(text, leak):
+    out, counts = redact(text)
+    assert leak not in out and counts["住所"] == 1, out
+
+
+@pytest.mark.parametrize("text", [
+    "名古屋市の予算は2025-12に決まる", "京都市では3年で2倍になった", "この地区は3-1で勝った",
+    "区分1-2を参照", "管理番号 4600001 の部品", "章 0.1.2 と版 10.0.26300", "愛知県の市町村は54です",
+    "点数は 3 0 - 12 でした",
+])
+def test_hole_fix_no_new_false_positive(text):
+    out, counts = redact(text)
+    assert out == text and not any(counts.values()), out
